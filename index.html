@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="theme-color" content="#0b0620" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>HUD HIJACK - Neon Cyber Survival</title>
+  <link rel="stylesheet" href="style.css?v=4" />
+</head>
+<body>
+  <div id="gameContainer">
+    <!-- Layer 1: 2.5D Cyber Arena Canvas -->
+    <canvas id="arenaCanvas"></canvas>
+
+    <!-- Screen FX Layer (Glass Cracks, Glitch Bars, Electric Shock, Vignette) -->
+    <div id="fxLayer" aria-hidden="true">
+      <div id="damageFlash"></div>
+      <div id="hijackVignette"></div>
+      <div id="glitchOverlay"></div>
+      <div id="glitchBars"></div>
+      <div id="shockOverlay"></div>
+      <svg id="shockSvg" viewBox="0 0 1000 500" preserveAspectRatio="none"></svg>
+      <svg id="crackLayer" viewBox="0 0 1000 500" preserveAspectRatio="none"></svg>
+    </div>
+
+    <!-- Wave Announcement Overlay -->
+    <div id="waveBanner" class="hidden" aria-hidden="true">
+      <div class="wave-banner-box neon-glass-panel">
+        <div id="waveBannerTitle">WAVE 1</div>
+        <div id="waveBannerSub">HOLD THE LINE</div>
+      </div>
+    </div>
+
+    <!-- Layer 2: Interactive Futuristic Neon In-Game HUD -->
+    <div id="hudLayer" class="hidden">
+      <!-- 1. Cyber Visor Frame: 4-Corner Cyan Tactical Brackets -->
+      <div class="cyber-visor-frame" aria-hidden="true">
+        <span class="visor-corner vc-tl"></span>
+        <span class="visor-corner vc-tr"></span>
+        <span class="visor-corner vc-bl"></span>
+        <span class="visor-corner vc-br"></span>
+        <span class="visor-edge ve-top"></span>
+        <span class="visor-edge ve-bottom"></span>
+      </div>
+
+      <!-- Top Tactical HUD Bar -->
+      <div id="topHud">
+        <!-- 2. Segmented 12-Cell Skewed Neon Health & Gun Charge Panel (Leech Target) -->
+        <div id="hpBarContainer" class="glass-panel hud-chamfer-panel">
+          <div class="hp-header">
+            <span class="hud-label">
+              <span class="label-pip"></span>HEALTH
+            </span>
+            <span id="hpValue">100 / 100</span>
+          </div>
+
+          <div class="hp-track-shell">
+            <div class="hp-track">
+              <!-- Hollow 12-cell background grid -->
+              <div class="hp-slots-bg" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <!-- Dynamic width fill masked into 12 glowing neon cells -->
+              <div id="hpFill"></div>
+              <div id="hpDrainGlow"></div>
+            </div>
+          </div>
+
+          <div class="charge-track">
+            <div id="chargeFill"></div>
+          </div>
+          <div class="charge-row">
+            <span id="chargeLabel" class="hud-sub">GUN CHARGE</span>
+            <span id="chargePct">0%</span>
+            <span id="overchargeBadge" class="hidden">OVERCHARGE</span>
+          </div>
+        </div>
+
+        <!-- 3. Chamfered Top Telemetry Bar + 7. Neon Alert Strip -->
+        <div id="centerHud">
+          <div class="glass-panel score-pill hud-chamfer-center">
+            <div class="stat-block">
+              <span class="hud-label">SCORE</span>
+              <span id="scoreValue">0</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-block">
+              <span class="hud-label">WAVE</span>
+              <span id="waveValue">1</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-block">
+              <span class="hud-label">LEFT</span>
+              <span id="waveLeftValue">10</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-block">
+              <span class="hud-label">COMBO</span>
+              <span id="comboValue">x1</span>
+            </div>
+          </div>
+
+          <!-- 7. Sleek Neon Tactical Alert Strip -->
+          <div id="alertBanner" class="hidden">
+            <span class="alert-chevron" aria-hidden="true">&gt;&gt;</span>
+            <span class="alert-dot"></span>
+            <span id="alertText">HUD BREACH DETECTED</span>
+            <span class="alert-chevron" aria-hidden="true">&lt;&lt;</span>
+          </div>
+        </div>
+
+        <!-- Top-Right Chamfered Utility Controls (FPS, SFX, Pause) -->
+        <div id="topRightControls">
+          <div id="fpsBadge" class="glass-chip hud-chamfer-chip hidden">60 FPS</div>
+          <button id="muteBtn" class="glass-btn hud-chamfer-btn ui-btn" type="button" aria-label="Toggle Sound">
+            <span id="muteIcon">SFX ON</span>
+          </button>
+          <button id="pauseBtn" class="glass-btn hud-chamfer-btn ui-btn" type="button" aria-label="Pause Game">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+              <rect x="2" y="1" width="3.5" height="12" rx="1"></rect>
+              <rect x="8.5" y="1" width="3.5" height="12" rx="1"></rect>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. Bottom-Left: Holographic Radar Joystick (Jammer Target) -->
+      <div id="joystickZone">
+        <div id="joystickBase" class="glass-circle radar-joystick">
+          <div class="radar-ring-outer" aria-hidden="true"></div>
+          <div class="joy-ring" aria-hidden="true"></div>
+          <div class="radar-sweep" aria-hidden="true"></div>
+          <div class="radar-axes" aria-hidden="true"></div>
+          <div id="jammerStaticRing"></div>
+          <div id="joystickKnob">
+            <svg class="knob-crosshair" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <circle cx="20" cy="20" r="11" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 3"></circle>
+              <circle cx="20" cy="20" r="3" fill="currentColor"></circle>
+              <path d="M20 4v6M20 30v6M4 20h6M30 20h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+        </div>
+        <div id="jammedLabel" class="hidden">CONTROLS INVERTED</div>
+      </div>
+
+      <!-- Bottom-Right: Diamond Dash + Hexagonal Fire Controls -->
+      <div id="actionZone">
+        <!-- 6. Diamond Neon Thruster Dash Button -->
+        <div id="dashBtn" class="glass-circle action-btn dash-btn diamond-dash-btn">
+          <div class="diamond-bg-clip" aria-hidden="true">
+            <div id="dashCooldownFill"></div>
+          </div>
+          <svg class="diamond-frame-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <polygon class="diamond-border-outer" points="50,3 97,50 50,97 3,50" stroke-width="3.2"></polygon>
+            <polygon class="diamond-border-inner" points="50,13 87,50 50,87 13,50" stroke-width="1.4" stroke-dasharray="6 4"></polygon>
+          </svg>
+          <div class="btn-inner">
+            <svg class="btn-svg dash-thruster-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"></path>
+            </svg>
+            <span class="btn-text">DASH</span>
+          </div>
+        </div>
+
+        <!-- 5. Hexagonal Neon Fire Button + Glowing Overcharge Energy Ring (Thief Target) -->
+        <div id="fireBtnAnchor">
+          <div id="fireTether" class="hidden"></div>
+          <div id="fireBtn" class="glass-circle action-btn fire-btn hex-fire-btn">
+            <!-- Rotating Outer Energy / Overcharge Ring -->
+            <div class="fire-energy-ring" aria-hidden="true"></div>
+            <div class="fire-energy-ring-rev" aria-hidden="true"></div>
+
+            <!-- Hexagonal Frosted Glass Fill -->
+            <div class="fire-hex-core" aria-hidden="true"></div>
+
+            <!-- Glowing Neon Hexagonal SVG Frame -->
+            <svg class="hex-frame-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+              <polygon class="hex-border-outer" points="50,3 92,26.5 92,73.5 50,97 8,73.5 8,26.5" stroke-width="3"></polygon>
+              <polygon class="hex-border-inner" points="50,11 84,30 84,70 50,89 16,70 16,30" stroke-width="1.2" stroke-dasharray="7 4"></polygon>
+            </svg>
+
+            <div class="btn-pulse-ring"></div>
+            <div id="gunJamOverlay" class="hidden">
+              <span>JAMMED</span>
+              <small id="gunJamTimer">2.0s</small>
+            </div>
+            <div class="btn-inner">
+              <svg class="btn-svg fire-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <circle cx="12" cy="12" r="7"></circle>
+                <circle cx="12" cy="12" r="2.2" fill="currentColor"></circle>
+                <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"></path>
+              </svg>
+              <span class="btn-text">FIRE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layer 2B: Screen-Glass Hijackers, Mimics & Flying Smash Grenades -->
+    <div id="hijackLayer"></div>
+
+    <!-- ==========================================================
+         FULL-SCREEN NEON CYBER-ESPORTS GAMER LOBBY
+         ========================================================== -->
+    <div id="lobbyScreen" class="neon-screen">
+      <div class="neon-bg-stage" aria-hidden="true">
+        <div class="aurora-orb orb-cyan"></div>
+        <div class="aurora-orb orb-magenta"></div>
+        <div class="aurora-orb orb-violet"></div>
+        <div class="aurora-orb orb-blue"></div>
+
+        <div class="laser-horizon"></div>
+        <div class="laser-grid-wrap">
+          <div class="laser-grid-plane"></div>
+        </div>
+
+        <div class="neon-particles">
+          <span class="np p1"></span>
+          <span class="np p2"></span>
+          <span class="np p3"></span>
+          <span class="np p4"></span>
+          <span class="np p5"></span>
+          <span class="np p6"></span>
+          <span class="np p7"></span>
+          <span class="np p8"></span>
+          <span class="np p9"></span>
+          <span class="np p10"></span>
+          <span class="np p11"></span>
+          <span class="np p12"></span>
+        </div>
+      </div>
+
+      <div class="lobby-shell">
+        <header class="lobby-top-bar">
+          <div class="lobby-brand-status">
+            <div class="online-badge">
+              <span class="online-dot"></span>
+              <span>SYSTEM ONLINE</span>
+            </div>
+            <span class="build-chip">ARENA v4.0</span>
+          </div>
+
+          <div class="lobby-top-right">
+            <div class="stat-chip">
+              <span class="chip-label">BEST SCORE</span>
+              <strong id="bestScoreValue">0</strong>
+            </div>
+            <div class="stat-chip chip-magenta">
+              <span class="chip-label">BEST WAVE</span>
+              <strong id="bestWaveValue">1</strong>
+            </div>
+            <button id="lobbyMuteBtn" class="icon-glass-btn ui-btn" type="button" aria-label="Toggle Audio">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+                <path d="M19 5a9.5 9.5 0 0 1 0 14"></path>
+              </svg>
+              <span id="lobbyMuteText">ON</span>
+            </button>
+            <button id="lobbyFpsBtn" class="icon-glass-btn ui-btn" type="button" aria-label="Toggle FPS Counter">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+              <span id="lobbyFpsText">FPS</span>
+            </button>
+          </div>
+        </header>
+
+        <main class="lobby-main">
+          <section class="lobby-hero">
+            <div class="cyber-reactor" aria-hidden="true">
+              <div class="reactor-ring ring-outer"></div>
+              <div class="reactor-ring ring-mid"></div>
+              <div class="reactor-ring ring-inner"></div>
+              <div class="reactor-core"></div>
+            </div>
+
+            <div class="hero-content">
+              <div class="hero-kicker">DUAL-LAYER 2.5D CYBER SURVIVAL</div>
+              <h1 class="hero-logo" data-text="HUD HIJACK">
+                <span class="logo-hud">HUD</span>
+                <span class="logo-hijack">HIJACK</span>
+              </h1>
+              <p class="hero-tagline">
+                Enemies leap onto your phone glass and hijack your controls. Swipe them back to detonate.
+              </p>
+
+              <div class="hero-controls-strip">
+                <span class="ctrl-pill">LEFT THUMB: MOVE</span>
+                <span class="ctrl-pill">RIGHT: FIRE / DASH</span>
+                <span class="ctrl-pill pill-pink">SWIPE GLASS BUGS</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="lobby-tactical">
+            <div class="tactical-cards">
+              <div class="tactical-card card-thief">
+                <div class="tactical-icon icon-thief">
+                  <svg viewBox="0 0 32 32" fill="none" stroke="#ffcf33" stroke-width="2.2" stroke-linecap="round">
+                    <circle cx="16" cy="16" r="6.5" fill="rgba(255,207,51,0.16)"></circle>
+                    <path d="M9.5 12L4 8M9 16H3M9.5 20L4 24M22.5 12L28 8M23 16H29M22.5 20L28 24"></path>
+                    <circle cx="13.8" cy="15" r="1.3" fill="#00f5ff" stroke="none"></circle>
+                    <circle cx="18.2" cy="15" r="1.3" fill="#00f5ff" stroke="none"></circle>
+                  </svg>
+                </div>
+                <div class="tactical-copy">
+                  <div class="tactical-head">
+                    <strong>THE THIEF</strong>
+                    <span class="tag-amber">FIRE TARGET</span>
+                  </div>
+                  <p>Grabs and drags your FIRE button across the screen.</p>
+                </div>
+              </div>
+
+              <div class="tactical-card card-leech">
+                <div class="tactical-icon icon-leech">
+                  <svg viewBox="0 0 32 32" fill="none" stroke="#ff2a85" stroke-width="2.2">
+                    <ellipse cx="16" cy="16" rx="10.5" ry="6.8" fill="rgba(255,0,170,0.18)"></ellipse>
+                    <path d="M8 12.5Q16 8.5 24 12.5M8 19.5Q16 23.5 24 19.5" stroke="#ff7ec3" stroke-width="1.6"></path>
+                    <circle cx="12.5" cy="16" r="1.8" fill="#ffffff" stroke="none"></circle>
+                    <circle cx="19.5" cy="16" r="1.8" fill="#ffffff" stroke="none"></circle>
+                  </svg>
+                </div>
+                <div class="tactical-copy">
+                  <div class="tactical-head">
+                    <strong>THE LEECH</strong>
+                    <span class="tag-magenta">HP DRAIN</span>
+                  </div>
+                  <p>Clings to your HEALTH bar and bites away integrity.</p>
+                </div>
+              </div>
+
+              <div class="tactical-card card-smash">
+                <div class="tactical-icon icon-smash">
+                  <svg viewBox="0 0 32 32" fill="none" stroke="#00f5ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="16,4 19,12 28,12 21,17.5 23.5,26.5 16,21 8.5,26.5 11,17.5 4,12 13,12" fill="rgba(0,245,255,0.18)"></polygon>
+                    <circle cx="16" cy="16" r="3" fill="#ffffff" stroke="none"></circle>
+                  </svg>
+                </div>
+                <div class="tactical-copy">
+                  <div class="tactical-head">
+                    <strong>FLICK &amp; SMASH</strong>
+                    <span class="tag-cyan">COUNTER BLAST</span>
+                  </div>
+                  <p>Swipe off glass bugs to blast enemies &amp; overcharge gun.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="play-cta-wrap">
+              <div class="peeking-bug" aria-hidden="true">
+                <svg viewBox="0 0 56 44" fill="none">
+                  <g stroke="#00f5ff" stroke-width="2.6" stroke-linecap="round">
+                    <path d="M14 22L5 15M12 29L3 28M42 22L51 15M44 29L53 28"></path>
+                    <path d="M22 10L17 3M34 10L39 3" stroke="#ff00aa"></path>
+                  </g>
+                  <ellipse cx="28" cy="24" rx="15" ry="12" fill="#210944" stroke="#ff00aa" stroke-width="2.4"></ellipse>
+                  <circle cx="22.5" cy="22" r="3.4" fill="#00f5ff"></circle>
+                  <circle cx="33.5" cy="22" r="3.4" fill="#00f5ff"></circle>
+                  <circle cx="23.3" cy="21.4" r="1.2" fill="#ffffff"></circle>
+                  <circle cx="34.3" cy="21.4" r="1.2" fill="#ffffff"></circle>
+                  <path d="M23 30Q28 33 33 30" stroke="#00f5ff" stroke-width="2" stroke-linecap="round"></path>
+                </svg>
+              </div>
+
+              <button id="playBtn" class="esports-play-btn ui-btn" type="button">
+                <span class="play-btn-inner">
+                  <svg class="play-tri-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="6,4 20,12 6,20"></polygon>
+                  </svg>
+                  <span>PLAY NOW</span>
+                </span>
+              </button>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- ==========================================================
+         NEON GLASS PAUSE MENU
+         ========================================================== -->
+    <div id="pauseScreen" class="overlay-screen hidden">
+      <div class="modal-card neon-glass-panel">
+        <div class="cyber-badge">SYSTEM PAUSED</div>
+        <h2 class="modal-title">LINK ON HOLD</h2>
+        <div class="modal-actions">
+          <button id="resumeBtn" class="esports-play-btn modal-primary-btn ui-btn" type="button">
+            <span class="play-btn-inner">RESUME</span>
+          </button>
+          <button id="pauseRestartBtn" class="neon-secondary-btn ui-btn" type="button">RESTART</button>
+          <button id="pauseLobbyBtn" class="neon-secondary-btn ui-btn" type="button">LOBBY</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================================
+         NEON GLASS GAME OVER SCREEN
+         ========================================================== -->
+    <div id="gameOverScreen" class="overlay-screen hidden">
+      <div class="modal-card neon-glass-panel danger-card">
+        <div class="cyber-badge danger-badge">SIGNAL LOST</div>
+        <h2 class="modal-title">GAME OVER</h2>
+        <div id="newBestBadge" class="new-best-pill hidden">NEW BEST SCORE!</div>
+        <div class="summary-grid">
+          <div class="summary-box">
+            <span class="hud-label">SCORE</span>
+            <strong id="finalScore">0</strong>
+          </div>
+          <div class="summary-box">
+            <span class="hud-label">KILLS</span>
+            <strong id="finalKills">0</strong>
+          </div>
+          <div class="summary-box">
+            <span class="hud-label">SMASHED</span>
+            <strong id="finalSmashed">0</strong>
+          </div>
+          <div class="summary-box">
+            <span class="hud-label">WAVE</span>
+            <strong id="finalWave">1</strong>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="retryBtn" class="esports-play-btn modal-primary-btn ui-btn" type="button">
+            <span class="play-btn-inner">PLAY AGAIN</span>
+          </button>
+          <button id="gameOverLobbyBtn" class="neon-secondary-btn ui-btn" type="button">LOBBY</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================================
+         NEON GLASS LANDSCAPE MODE ONLY OVERLAY (TAP AUTO-ROTATE)
+         ========================================================== -->
+    <div id="rotateNotice">
+      <div class="neon-bg-stage" aria-hidden="true">
+        <div class="aurora-orb orb-cyan"></div>
+        <div class="aurora-orb orb-magenta"></div>
+        <div class="aurora-orb orb-violet"></div>
+        <div class="laser-horizon"></div>
+        <div class="laser-grid-wrap">
+          <div class="laser-grid-plane"></div>
+        </div>
+      </div>
+
+      <div class="rotate-card neon-glass-panel">
+        <div class="rotate-icon-wrap" aria-hidden="true">
+          <svg class="rotate-phone-svg" viewBox="0 0 80 80" fill="none">
+            <rect x="22" y="14" width="30" height="50" rx="6" stroke="#00f5ff" stroke-width="4"></rect>
+            <line x1="33" y1="56" x2="41" y2="56" stroke="#00f5ff" stroke-width="3.5" stroke-linecap="round"></line>
+            <path d="M52 24 C63 29 64 47 54 55" stroke="#ff00aa" stroke-width="4" stroke-linecap="round"></path>
+            <path d="M59 22 L51 24 L54 32" stroke="#ff00aa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </div>
+        <h2>LANDSCAPE MODE ONLY</h2>
+        <p>Rotate your phone or tap below to launch in full landscape.</p>
+        <button id="tapLandscapeBtn" class="esports-play-btn landscape-cta-btn ui-btn" type="button">
+          <span class="play-btn-inner">TAP FOR LANDSCAPE</span>
+        </button>
+        <div id="rotateStatusMsg" class="rotate-status hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts loaded in dependency order with cache-busting v=4 -->
+  <script src="sound.js?v=5"></script>
+  <script src="hijack.js?v=5"></script>
+  <script src="arena.js?v=5"></script>
+</body>
+</html>
