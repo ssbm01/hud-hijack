@@ -1,6 +1,6 @@
 /* ==========================================================
    HUD HIJACK - Cyber Visor In-Game HUD & Neon Esports Lobby
-   Version 4 (?v=4) - 100% Pure CSS & GPU-Accelerated (60-120 FPS)
+   Version 6 (?v=6) - 100% Pure CSS & GPU-Accelerated (60-120 FPS)
    ========================================================== */
 
 :root {
@@ -2516,5 +2516,952 @@ body {
   }
   .cyber-reactor {
     opacity: 0.45;
+  }
+}
+/* ==========================================================
+   LEVEL 1 TO 10 PROGRESSION ROADMAP & LEVEL CLEAR UI (v5)
+   ========================================================== */
+
+/* 1. Lobby Current Level Badge + Sleek Neon Glass SELECT LEVEL Button */
+.lobby-level-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.current-level-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(0, 245, 255, 0.48);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 0 14px rgba(0, 245, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.lvl-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+  flex-shrink: 0;
+}
+
+.lvl-badge-prefix {
+  color: rgba(226, 242, 255, 0.78);
+}
+
+#lobbyCurrentLevel {
+  color: #ffffff;
+  font-weight: 900;
+  font-style: italic;
+  text-shadow: 0 0 10px rgba(0, 245, 255, 0.8);
+}
+
+.select-level-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border: 1.3px solid rgba(255, 0, 170, 0.65);
+  background: linear-gradient(135deg, rgba(0, 245, 255, 0.18), rgba(255, 0, 170, 0.22));
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1.3px;
+  cursor: pointer;
+  white-space: nowrap;
+  filter: drop-shadow(0 0 12px rgba(255, 0, 170, 0.32));
+  transition: transform 0.12s ease, filter 0.16s ease;
+}
+
+.select-level-btn:active {
+  transform: scale(0.95);
+  filter: drop-shadow(0 0 18px rgba(0, 245, 255, 0.8));
+}
+
+.roadmap-btn-svg {
+  width: 15px;
+  height: 15px;
+  color: var(--cyan);
+  flex-shrink: 0;
+}
+
+/* 3A. In-Game Telemetry Bar Compact LVL Pill Next to WAVE */
+.stat-wave-group {
+  min-width: 68px;
+}
+
+.wave-lvl-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.hud-lvl-pill {
+  font-size: 9px !important;
+  font-weight: 900 !important;
+  font-style: italic;
+  letter-spacing: 0.7px;
+  line-height: 1 !important;
+  padding: 2px 6px;
+  color: #dcfeff;
+  background: linear-gradient(90deg, rgba(0, 245, 255, 0.28), rgba(255, 0, 170, 0.34));
+  border: 1px solid rgba(0, 245, 255, 0.72);
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  text-shadow: 0 0 8px rgba(0, 245, 255, 0.85) !important;
+  white-space: nowrap;
+}
+
+/* 2. Full-Screen Stepped Level Roadmap Modal (Level 1 to Level 10) */
+.level-map-screen {
+  z-index: 52;
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  background:
+    radial-gradient(circle at 18% 82%, rgba(0, 245, 255, 0.22), transparent 46%),
+    radial-gradient(circle at 84% 18%, rgba(255, 0, 170, 0.24), transparent 48%),
+    rgba(9, 5, 28, 0.86);
+}
+
+.level-map-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 12px 16px 10px;
+  border-color: rgba(0, 245, 255, 0.58);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(24, 12, 66, 0.68));
+}
+
+.roadmap-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+}
+
+.roadmap-kicker {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.6px;
+  color: #9ffbff;
+}
+
+.roadmap-title {
+  font-size: clamp(19px, 3vw, 26px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 2px;
+  line-height: 1.05;
+  background: linear-gradient(90deg, #ffffff 0%, #00f5ff 52%, #ff57c8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.roadmap-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.roadmap-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(0, 245, 255, 0.42);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  color: rgba(230, 244, 255, 0.8);
+}
+
+.roadmap-stat-pill strong {
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.roadmap-stat-pill.pill-stars {
+  border-color: rgba(255, 207, 51, 0.58);
+}
+
+.roadmap-stat-pill.pill-stars svg {
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 0 6px rgba(255, 207, 51, 0.75));
+}
+
+.roadmap-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 1.2px solid rgba(255, 0, 170, 0.65);
+  background: rgba(255, 0, 170, 0.18);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.roadmap-close-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.roadmap-close-btn:active {
+  transform: scale(0.93);
+}
+
+/* Horizontally Scrollable Staircase Viewport (Touch Pan-X Enabled!) */
+.roadmap-scroll-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 245, 255, 0.55) rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(to right, rgba(0, 245, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 0, 170, 0.05) 1px, transparent 1px);
+  background-size: 46px 46px;
+  border-radius: 12px;
+  margin: 8px 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.roadmap-scroll-viewport::-webkit-scrollbar {
+  height: 6px;
+}
+
+.roadmap-scroll-viewport::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+}
+
+.roadmap-scroll-viewport::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  border-radius: 999px;
+}
+
+.roadmap-staircase-track {
+  position: relative;
+  width: 1480px;
+  height: 100%;
+  min-height: 220px;
+  touch-action: pan-x;
+}
+
+.roadmap-path-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.roadmap-line-base {
+  fill: none;
+  stroke: rgba(180, 210, 255, 0.22);
+  stroke-width: 4;
+  stroke-dasharray: 9 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.roadmap-line-glow {
+  fill: none;
+  stroke: url(#roadmapNeonGrad);
+  stroke-width: 4.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.92;
+}
+
+/* Individual Stepped Level Nodes (Level 1 to Level 10) */
+.level-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 112px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  touch-action: pan-x;
+  z-index: 2;
+  transition: transform 0.14s ease;
+}
+
+.level-node:active:not(.state-locked) {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+
+.node-pulse-aura {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 78px;
+  height: 78px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.node-pedestal {
+  position: relative;
+  width: 66px;
+  height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.node-num {
+  font-size: 11px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+}
+
+.node-state-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+}
+
+.node-state-icon svg {
+  width: 18px;
+  height: 18px;
+  display: none;
+}
+
+.node-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.node-sector {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 1.1px;
+  color: rgba(226, 242, 255, 0.82);
+  text-shadow: 0 2px 8px rgba(4, 2, 16, 0.9);
+}
+
+.node-stars {
+  display: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.node-star {
+  width: 13px;
+  height: 13px;
+  fill: rgba(255, 255, 255, 0.16);
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1.4;
+}
+
+.node-star.star-filled {
+  fill: #ffcf33;
+  stroke: #fff3b0;
+  filter: drop-shadow(0 0 5px rgba(255, 207, 51, 0.9));
+}
+
+.node-play-pill,
+.node-locked-pill {
+  display: none;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+/* STATE 1: COMPLETED (Emerald Green / Cyan Glow + 1-3 Stars) */
+.level-node.state-completed .node-pedestal {
+  background: linear-gradient(145deg, rgba(34, 255, 153, 0.34), rgba(0, 245, 255, 0.24));
+  border: 1.8px solid #22ff99;
+  box-shadow: inset 0 0 18px rgba(34, 255, 153, 0.32);
+  filter: drop-shadow(0 0 14px rgba(34, 255, 153, 0.62));
+}
+
+.level-node.state-completed .node-check-svg {
+  display: block;
+  color: #22ff99;
+  filter: drop-shadow(0 0 6px #22ff99);
+}
+
+.level-node.state-completed .node-stars {
+  display: inline-flex;
+}
+
+/* STATE 2: CURRENT / UNLOCKED (Hot-Pink / Cyan Pulsing Glow + PLAY Indicator) */
+.level-node.state-current .node-pulse-aura,
+.level-node.state-unlocked .node-pulse-aura {
+  opacity: 1;
+  border: 2px dashed var(--cyan);
+  box-shadow: 0 0 24px rgba(255, 0, 170, 0.65), inset 0 0 18px rgba(0, 245, 255, 0.45);
+  animation: nodeCurrentPulse 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes nodeCurrentPulse {
+  0% { transform: translateX(-50%) scale(0.92); opacity: 0.72; }
+  100% { transform: translateX(-50%) scale(1.1); opacity: 1; }
+}
+
+.level-node.state-current .node-pedestal,
+.level-node.state-unlocked .node-pedestal {
+  background: linear-gradient(135deg, rgba(0, 245, 255, 0.42), rgba(255, 0, 170, 0.52));
+  border: 2px solid #00f5ff;
+  filter: drop-shadow(0 0 18px rgba(255, 0, 170, 0.78));
+}
+
+.level-node.state-current .node-play-svg,
+.level-node.state-unlocked .node-play-svg {
+  display: block;
+  color: #ffffff;
+  filter: drop-shadow(0 0 8px #00f5ff);
+}
+
+.level-node.state-current .node-play-pill,
+.level-node.state-unlocked .node-play-pill {
+  display: inline-block;
+  color: #ffffff;
+  background: linear-gradient(90deg, #00f5ff, #ff00aa);
+  box-shadow: 0 0 14px rgba(255, 0, 170, 0.72);
+}
+
+/* STATE 3: LOCKED (Dark Frosted Glass + Lock SVG Icon) */
+.level-node.state-locked {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.level-node.state-locked .node-pedestal {
+  background: rgba(12, 10, 32, 0.82);
+  border: 1.4px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.55);
+}
+
+.level-node.state-locked .node-num {
+  color: rgba(200, 216, 240, 0.65);
+}
+
+.level-node.state-locked .node-lock-svg {
+  display: block;
+  color: rgba(195, 210, 238, 0.62);
+}
+
+.level-node.state-locked .node-locked-pill {
+  display: inline-block;
+  color: rgba(200, 216, 240, 0.65);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* Roadmap Footer Legend */
+.roadmap-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: rgba(226, 240, 255, 0.76);
+}
+
+.roadmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.dot-completed {
+  background: #22ff99;
+  box-shadow: 0 0 8px #22ff99;
+}
+
+.dot-current {
+  background: linear-gradient(135deg, #00f5ff, #ff00aa);
+  box-shadow: 0 0 9px #ff00aa;
+}
+
+.dot-locked {
+  background: rgba(180, 195, 220, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.roadmap-scroll-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #9ffbff;
+}
+
+.roadmap-scroll-hint svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 3B. Glowing LEVEL CLEAR! Overlay Card */
+.level-clear-card {
+  width: min(465px, 94vw);
+  border-color: rgba(34, 255, 153, 0.75);
+  box-shadow:
+    0 18px 50px rgba(8, 4, 28, 0.7),
+    0 0 42px rgba(0, 245, 255, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.clear-badge {
+  color: #d6ffec;
+  background: rgba(34, 255, 153, 0.18);
+  border-color: rgba(34, 255, 153, 0.72);
+}
+
+.level-clear-title {
+  font-size: 32px;
+  margin-bottom: 4px;
+  background: linear-gradient(90deg, #22ff99 0%, #00f5ff 50%, #ffffff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 16px rgba(0, 245, 255, 0.72));
+}
+
+.level-clear-sub {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: #ffe88a;
+  margin-bottom: 12px;
+}
+
+.clear-stars-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.clear-star {
+  width: 38px;
+  height: 38px;
+  fill: rgba(255, 255, 255, 0.12);
+  stroke: rgba(255, 255, 255, 0.32);
+  stroke-width: 1.4;
+  transition: transform 0.25s ease;
+}
+
+.clear-star.star-earned {
+  fill: #ffcf33;
+  stroke: #fff7c2;
+  filter: drop-shadow(0 0 12px rgba(255, 207, 51, 0.92));
+  animation: starPop 0.45s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.clear-star[data-star="2"].star-earned {
+  transform: translateY(-5px) scale(1.12);
+  animation-delay: 0.1s;
+}
+
+.clear-star[data-star="3"].star-earned {
+  animation-delay: 0.2s;
+}
+
+@keyframes starPop {
+  0% { transform: scale(0.35); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.clear-summary-grid {
+  margin-bottom: 16px;
+}
+
+.clear-stat-box {
+  border-color: rgba(0, 245, 255, 0.34);
+}
+
+/* Compact Landscape Mobile Tuning for v5 Roadmap & Lobby Level Row */
+@media screen and (max-height: 440px) {
+  .lobby-level-row {
+    gap: 6px;
+  }
+  .current-level-badge {
+    padding: 4px 9px;
+    font-size: 9.5px;
+  }
+  .select-level-btn {
+    padding: 5px 11px;
+    font-size: 9.5px;
+  }
+  .level-map-shell {
+    padding: 8px 12px 7px;
+  }
+  .roadmap-header {
+    padding-bottom: 6px;
+  }
+  .roadmap-scroll-viewport {
+    margin: 5px 0;
+  }
+  .roadmap-staircase-track {
+    min-height: 190px;
+  }
+  .node-pedestal {
+    width: 58px;
+    height: 54px;
+  }
+  .node-pulse-aura {
+    width: 68px;
+    height: 68px;
+    top: -7px;
+  }
+  .level-clear-card {
+    padding: 15px 20px;
+  }
+  .level-clear-title {
+    font-size: 26px;
+  }
+  .clear-stars-row {
+    margin-bottom: 10px;
+  }
+  .clear-star {
+    width: 30px;
+    height: 30px;
+  }
+  .clear-summary-grid {
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  .clear-stat-box {
+    padding: 7px;
+  }
+  .clear-stat-box strong {
+    font-size: 17px;
+  }
+}
+
+@media screen and (max-width: 680px) {
+  .roadmap-scroll-hint span {
+    display: none;
+  }
+}
+/* ==========================================================
+   LOBBY LAYOUT POLISH (v6): COMPACT CARDS + 38%/62% CTA ROW
+   Zero Overlap, Zero Clipping across all Landscape Heights
+   ========================================================== */
+.lobby-main {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.lobby-hero {
+  min-width: 0;
+  min-height: 0;
+}
+
+.hero-content {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Current Level Badge neatly tucked directly below HUD HIJACK Logo */
+.hero-level-badge {
+  margin-bottom: 10px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-tagline {
+  margin-bottom: 11px;
+}
+
+/* Sleeker, More Compact Right-Side Tactical Column */
+.lobby-tactical {
+  min-width: 0;
+  min-height: 0;
+  max-width: 470px;
+  gap: clamp(9px, 2vh, 15px);
+}
+
+.tactical-cards {
+  gap: clamp(5px, 1.1vh, 8px);
+  min-height: 0;
+}
+
+.tactical-card {
+  gap: 10px;
+  padding: 7px 11px;
+  border-radius: 12px;
+}
+
+.tactical-icon {
+  width: 34px;
+  height: 34px;
+  padding: 4px;
+  border-radius: 9px;
+}
+
+.tactical-head {
+  margin-bottom: 1px;
+}
+
+.tactical-head strong {
+  font-size: 11.5px;
+}
+
+.tactical-copy p {
+  font-size: 10.5px;
+  line-height: 1.26;
+}
+
+/* Equal-Height Side-by-Side CTA Row: 38% LEVELS + 62% PLAY NOW */
+.lobby-cta-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding-top: 6px;
+}
+
+.lobby-cta-row .select-level-btn {
+  position: relative;
+  flex: 0 0 calc(38% - 6px);
+  min-width: 0;
+  min-height: 52px;
+  padding: 12px 10px;
+  border: none;
+  background: linear-gradient(135deg, rgba(0, 245, 255, 0.78), rgba(255, 0, 170, 0.72));
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  filter: drop-shadow(0 0 14px rgba(0, 245, 255, 0.34));
+  font-size: clamp(11.5px, 1.6vw, 14px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1.6px;
+  overflow: hidden;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.lobby-cta-row .select-level-btn::before {
+  content: "";
+  position: absolute;
+  inset: 1.8px;
+  background: linear-gradient(145deg, rgba(18, 28, 66, 0.86), rgba(44, 14, 82, 0.84));
+  clip-path: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.select-level-inner {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  color: #eefcff;
+  text-shadow: 0 0 10px rgba(0, 245, 255, 0.65);
+  white-space: nowrap;
+}
+
+.lobby-cta-row .roadmap-btn-svg {
+  width: 17px;
+  height: 17px;
+  color: var(--cyan);
+  filter: drop-shadow(0 0 6px rgba(0, 245, 255, 0.8));
+}
+
+.lobby-cta-row .play-cta-wrap {
+  position: relative;
+  flex: 1 1 calc(62% - 6px);
+  min-width: 0;
+  padding-top: 0;
+  display: flex;
+}
+
+.lobby-cta-row .esports-play-btn {
+  width: 100%;
+  height: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  font-size: clamp(14px, 2vw, 17px);
+  letter-spacing: 2.2px;
+  white-space: nowrap;
+}
+
+.lobby-cta-row .peeking-bug {
+  right: 12px;
+  top: -22px;
+  width: 42px;
+  height: 33px;
+}
+
+/* Compact Landscape Mobile Height Tuning (340px - 440px H) */
+@media screen and (max-height: 440px) {
+  .lobby-shell {
+    gap: 6px;
+    padding:
+      max(7px, env(safe-area-inset-top))
+      max(14px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(14px, env(safe-area-inset-left));
+  }
+  .hero-kicker {
+    margin-bottom: 5px;
+    padding: 3px 9px;
+    font-size: 9px;
+  }
+  .hero-logo {
+    font-size: clamp(30px, 5.6vw, 46px);
+    margin-bottom: 6px;
+  }
+  .hero-level-badge {
+    padding: 4px 10px;
+    font-size: 9.5px;
+    margin-bottom: 7px;
+  }
+  .hero-tagline {
+    font-size: 11px;
+    line-height: 1.32;
+    margin-bottom: 8px;
+  }
+  .lobby-tactical {
+    gap: 8px;
+  }
+  .tactical-cards {
+    gap: 5px;
+  }
+  .tactical-card {
+    padding: 5px 9px;
+    gap: 8px;
+    border-radius: 10px;
+  }
+  .tactical-icon {
+    width: 28px;
+    height: 28px;
+    padding: 3.5px;
+  }
+  .tactical-head strong {
+    font-size: 10.5px;
+  }
+  .tactical-head span {
+    font-size: 8px;
+    padding: 1.5px 5px;
+  }
+  .tactical-copy p {
+    font-size: 9.8px;
+    line-height: 1.22;
+  }
+  .lobby-cta-row {
+    gap: 10px;
+    padding-top: 4px;
+  }
+  .lobby-cta-row .select-level-btn,
+  .lobby-cta-row .esports-play-btn {
+    min-height: 43px;
+    padding: 9px 10px;
+  }
+  .lobby-cta-row .select-level-btn {
+    font-size: 11.5px;
+    letter-spacing: 1.2px;
+  }
+  .lobby-cta-row .esports-play-btn {
+    font-size: 14px;
+    letter-spacing: 1.8px;
+  }
+  .lobby-cta-row .peeking-bug {
+    width: 36px;
+    height: 28px;
+    top: -19px;
+  }
+}
+
+/* Extra-short landscape phones (<= 360px height) */
+@media screen and (max-height: 365px) {
+  .hero-controls-strip {
+    display: none;
+  }
+  .tactical-card {
+    padding: 4px 8px;
+  }
+  .tactical-copy p {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lobby-cta-row .select-level-btn,
+  .lobby-cta-row .esports-play-btn {
+    min-height: 39px;
+    padding: 7px 8px;
   }
 }

@@ -1,8 +1,8 @@
 /* ==========================================================
    HUD HIJACK - 2.5D Cyber Arena Engine & Multi-Touch Core
-   Phase 3 Fix: Boss Soft-Lock Fix, Crash-Free Boss Death,
-                Strict Boss Viewport/Arena Clamp & Clean Boss HP Bar
-   Delta-Time 60-120 FPS Loop (Pure ASCII)
+   Level 1-10 Campaign Progression, Stepped Roadmap Sync,
+   Per-Level Neon Circuit Themes & Scaling Boss Fights
+   Delta-Time 60-120 FPS Loop (Version 5 - Pure ASCII)
    ========================================================== */
 
 (function () {
@@ -10,8 +10,13 @@
   const WORLD_H = 920;
   const WALL_PAD = 46;
   const TOP_WALL = 85; // 85px below top of screen (directly under Score/Wave HUD bar)
+  const MAX_LEVELS = 10;
+  const WAVES_PER_LEVEL = 5;
+
   const STORAGE_KEY_SCORE = 'hud_hijack_best_score_v1';
   const STORAGE_KEY_WAVE = 'hud_hijack_best_wave_v1';
+  const STORAGE_KEY_UNLOCKED = 'hud_hijack_unlocked_level_v1';
+  const STORAGE_KEY_STARS = 'hud_hijack_level_stars_v1';
 
   const PILLARS = [
     { x: 380, y: 290, w: 92, h: 66, depth: 30 },
@@ -20,20 +25,237 @@
     { x: 1008, y: 590, w: 92, h: 66, depth: 30 },
   ];
 
-  // Main circuit bus paths for lightweight animated neon data pulses
+  // 10 Distinct Neon Arena Themes & Progressive Difficulty Profiles (Level 1 -> Level 10)
+  const LEVEL_CONFIGS = [
+    {
+      level: 1,
+      name: 'OUTPOST',
+      primary: '#00f5ff',
+      secondary: '#3b82f6',
+      rgbPrimary: '0, 245, 255',
+      rgbSecondary: '59, 130, 246',
+      bgCenter: '#13163d',
+      bgMid: '#0c0e2b',
+      bgEdge: '#060718',
+      pillarTopA: '#1d2763',
+      pillarTopB: '#121842',
+      baseQuota: 7,
+      quotaStep: 2,
+      enemyHpMult: 0.9,
+      enemySpeedMult: 0.92,
+      bossHp: 850,
+      bossSpeed: 88,
+      scrambleMin: 11.2,
+      hijackInterval: 6.4,
+    },
+    {
+      level: 2,
+      name: 'GRIDLINE',
+      primary: '#ff00aa',
+      secondary: '#00f5ff',
+      rgbPrimary: '255, 0, 170',
+      rgbSecondary: '0, 245, 255',
+      bgCenter: '#260f3d',
+      bgMid: '#160a2b',
+      bgEdge: '#0a0518',
+      pillarTopA: '#3b1559',
+      pillarTopB: '#1a0e3d',
+      baseQuota: 8,
+      quotaStep: 3,
+      enemyHpMult: 1.0,
+      enemySpeedMult: 0.98,
+      bossHp: 1050,
+      bossSpeed: 96,
+      scrambleMin: 10.8,
+      hijackInterval: 6.0,
+    },
+    {
+      level: 3,
+      name: 'RELAY',
+      primary: '#a855f7',
+      secondary: '#38bdf8',
+      rgbPrimary: '168, 85, 247',
+      rgbSecondary: '56, 189, 248',
+      bgCenter: '#1f1047',
+      bgMid: '#120a30',
+      bgEdge: '#08051a',
+      pillarTopA: '#311a6e',
+      pillarTopB: '#171247',
+      baseQuota: 9,
+      quotaStep: 3,
+      enemyHpMult: 1.12,
+      enemySpeedMult: 1.04,
+      bossHp: 1250,
+      bossSpeed: 104,
+      scrambleMin: 10.4,
+      hijackInterval: 5.7,
+    },
+    {
+      level: 4,
+      name: 'NEXUS',
+      primary: '#ffcf33',
+      secondary: '#ff7a00',
+      rgbPrimary: '255, 207, 51',
+      rgbSecondary: '255, 122, 0',
+      bgCenter: '#291c12',
+      bgMid: '#18110c',
+      bgEdge: '#0d0806',
+      pillarTopA: '#452c15',
+      pillarTopB: '#261714',
+      baseQuota: 10,
+      quotaStep: 3,
+      enemyHpMult: 1.24,
+      enemySpeedMult: 1.09,
+      bossHp: 1450,
+      bossSpeed: 112,
+      scrambleMin: 10.0,
+      hijackInterval: 5.4,
+    },
+    {
+      level: 5,
+      name: 'CITADEL',
+      primary: '#ff1e56',
+      secondary: '#ff6b00',
+      rgbPrimary: '255, 30, 86',
+      rgbSecondary: '255, 107, 0',
+      bgCenter: '#2e0d22',
+      bgMid: '#1a0816',
+      bgEdge: '#0d040c',
+      pillarTopA: '#4d132e',
+      pillarTopB: '#260b1d',
+      baseQuota: 11,
+      quotaStep: 3,
+      enemyHpMult: 1.36,
+      enemySpeedMult: 1.14,
+      bossHp: 1700,
+      bossSpeed: 120,
+      scrambleMin: 9.7,
+      hijackInterval: 5.1,
+    },
+    {
+      level: 6,
+      name: 'VORTEX',
+      primary: '#10ff88',
+      secondary: '#00f5ff',
+      rgbPrimary: '16, 255, 136',
+      rgbSecondary: '0, 245, 255',
+      bgCenter: '#0d2b26',
+      bgMid: '#071a19',
+      bgEdge: '#040e10',
+      pillarTopA: '#13473d',
+      pillarTopB: '#0c2633',
+      baseQuota: 12,
+      quotaStep: 4,
+      enemyHpMult: 1.5,
+      enemySpeedMult: 1.19,
+      bossHp: 1950,
+      bossSpeed: 128,
+      scrambleMin: 9.4,
+      hijackInterval: 4.8,
+    },
+    {
+      level: 7,
+      name: 'PHANTOM',
+      primary: '#38bdf8',
+      secondary: '#c084fc',
+      rgbPrimary: '56, 189, 248',
+      rgbSecondary: '192, 132, 252',
+      bgCenter: '#10213d',
+      bgMid: '#091429',
+      bgEdge: '#050a18',
+      pillarTopA: '#1a3661',
+      pillarTopB: '#1d184a',
+      baseQuota: 13,
+      quotaStep: 4,
+      enemyHpMult: 1.64,
+      enemySpeedMult: 1.24,
+      bossHp: 2200,
+      bossSpeed: 136,
+      scrambleMin: 9.1,
+      hijackInterval: 4.5,
+    },
+    {
+      level: 8,
+      name: 'APEX',
+      primary: '#ff7a00',
+      secondary: '#ff00aa',
+      rgbPrimary: '255, 122, 0',
+      rgbSecondary: '255, 0, 170',
+      bgCenter: '#2e1522',
+      bgMid: '#1a0b17',
+      bgEdge: '#0d050c',
+      pillarTopA: '#4d2129',
+      pillarTopB: '#2b0f2e',
+      baseQuota: 14,
+      quotaStep: 4,
+      enemyHpMult: 1.78,
+      enemySpeedMult: 1.29,
+      bossHp: 2500,
+      bossSpeed: 144,
+      scrambleMin: 8.8,
+      hijackInterval: 4.3,
+    },
+    {
+      level: 9,
+      name: 'ECLIPSE',
+      primary: '#a3ff12',
+      secondary: '#c026d3',
+      rgbPrimary: '163, 255, 18',
+      rgbSecondary: '192, 38, 211',
+      bgCenter: '#1b2615',
+      bgMid: '#12141c',
+      bgEdge: '#080712',
+      pillarTopA: '#2d3d1d',
+      pillarTopB: '#2b1042',
+      baseQuota: 15,
+      quotaStep: 4,
+      enemyHpMult: 1.94,
+      enemySpeedMult: 1.34,
+      bossHp: 2850,
+      bossSpeed: 152,
+      scrambleMin: 8.6,
+      hijackInterval: 4.1,
+    },
+    {
+      level: 10,
+      name: 'OVERLORD',
+      primary: '#ff0055',
+      secondary: '#ffcf33',
+      rgbPrimary: '255, 0, 85',
+      rgbSecondary: '255, 207, 51',
+      bgCenter: '#330a1c',
+      bgMid: '#1c0612',
+      bgEdge: '#0e030a',
+      pillarTopA: '#54102b',
+      pillarTopB: '#331d0c',
+      baseQuota: 16,
+      quotaStep: 5,
+      enemyHpMult: 2.12,
+      enemySpeedMult: 1.4,
+      bossHp: 3250,
+      bossSpeed: 162,
+      scrambleMin: 8.4,
+      hijackInterval: 3.9,
+    },
+  ];
+
+  // Main circuit bus geometry (colors adapt to active level theme)
   const CIRCUIT_BUSES = [
-    { x1: WALL_PAD + 20, y1: 478, x2: WORLD_W * 0.5 - 125, y2: 478, color: '#00f5ff', speed: 0.42, phase: 0.0 },
-    { x1: WORLD_W - WALL_PAD - 20, y1: 478, x2: WORLD_W * 0.5 + 125, y2: 478, color: '#ff00aa', speed: 0.42, phase: 0.5 },
-    { x1: WORLD_W * 0.5, y1: TOP_WALL + 20, x2: WORLD_W * 0.5, y2: 478 - 125, color: '#00f5ff', speed: 0.5, phase: 0.25 },
-    { x1: WORLD_W * 0.5, y1: WORLD_H - WALL_PAD - 20, x2: WORLD_W * 0.5, y2: 478 + 125, color: '#ff00aa', speed: 0.5, phase: 0.75 },
-    { x1: WALL_PAD + 24, y1: 323, x2: 380, y2: 323, color: '#00f5ff', speed: 0.55, phase: 0.15 },
-    { x1: WORLD_W - WALL_PAD - 24, y1: 323, x2: 1100, y2: 323, color: '#ff00aa', speed: 0.55, phase: 0.65 },
-    { x1: WALL_PAD + 24, y1: 623, x2: 380, y2: 623, color: '#ff00aa', speed: 0.55, phase: 0.35 },
-    { x1: WORLD_W - WALL_PAD - 24, y1: 623, x2: 1100, y2: 623, color: '#00f5ff', speed: 0.55, phase: 0.85 },
+    { x1: WALL_PAD + 20, y1: 478, x2: WORLD_W * 0.5 - 125, y2: 478, usePrimary: true, speed: 0.42, phase: 0.0 },
+    { x1: WORLD_W - WALL_PAD - 20, y1: 478, x2: WORLD_W * 0.5 + 125, y2: 478, usePrimary: false, speed: 0.42, phase: 0.5 },
+    { x1: WORLD_W * 0.5, y1: TOP_WALL + 20, x2: WORLD_W * 0.5, y2: 478 - 125, usePrimary: true, speed: 0.5, phase: 0.25 },
+    { x1: WORLD_W * 0.5, y1: WORLD_H - WALL_PAD - 20, x2: WORLD_W * 0.5, y2: 478 + 125, usePrimary: false, speed: 0.5, phase: 0.75 },
+    { x1: WALL_PAD + 24, y1: 323, x2: 380, y2: 323, usePrimary: true, speed: 0.55, phase: 0.15 },
+    { x1: WORLD_W - WALL_PAD - 24, y1: 323, x2: 1100, y2: 323, usePrimary: false, speed: 0.55, phase: 0.65 },
+    { x1: WALL_PAD + 24, y1: 623, x2: 380, y2: 623, usePrimary: false, speed: 0.55, phase: 0.35 },
+    { x1: WORLD_W - WALL_PAD - 24, y1: 623, x2: 1100, y2: 623, usePrimary: true, speed: 0.55, phase: 0.85 },
   ];
 
   class ArenaGame {
     constructor() {
+      // Take ownership of roadmap/level buttons so inline HTML fallback stays quiet
+      window.__levelLogicBound = true;
+
       this.canvas = document.getElementById('arenaCanvas');
       this.ctx = this.canvas.getContext('2d', { alpha: false });
 
@@ -43,20 +265,39 @@
       this.lobbyScreen = document.getElementById('lobbyScreen');
       this.pauseScreen = document.getElementById('pauseScreen');
       this.gameOverScreen = document.getElementById('gameOverScreen');
+      this.levelMapScreen = document.getElementById('levelMapScreen');
+      this.levelClearScreen = document.getElementById('levelClearScreen');
       this.damageFlash = document.getElementById('damageFlash');
       this.waveBanner = document.getElementById('waveBanner');
       this.waveBannerTitle = document.getElementById('waveBannerTitle');
       this.waveBannerSub = document.getElementById('waveBannerSub');
 
-      // Lobby & Records UI
+      // Lobby, Roadmap & Level Clear UI
       this.bestScoreValue = document.getElementById('bestScoreValue');
       this.bestWaveValue = document.getElementById('bestWaveValue');
+      this.lobbyCurrentLevel = document.getElementById('lobbyCurrentLevel');
       this.lobbyMuteText = document.getElementById('lobbyMuteText');
       this.lobbyFpsBtn = document.getElementById('lobbyFpsBtn');
       this.lobbyFpsText = document.getElementById('lobbyFpsText');
       this.fpsBadge = document.getElementById('fpsBadge');
       this.newBestBadge = document.getElementById('newBestBadge');
 
+      this.roadmapTotalStars = document.getElementById('roadmapTotalStars');
+      this.roadmapUnlockedCount = document.getElementById('roadmapUnlockedCount');
+      this.levelRoadmapScroll = document.getElementById('levelRoadmapScroll');
+      this.roadmapProgressLine = document.getElementById('roadmapProgressLine');
+      this.levelNodeEls = Array.from(document.querySelectorAll('.level-node[data-level]'));
+
+      this.levelClearTitle = document.getElementById('levelClearTitle');
+      this.levelClearSub = document.getElementById('levelClearSub');
+      this.levelClearStars = document.getElementById('levelClearStars');
+      this.clearScoreEl = document.getElementById('clearScore');
+      this.clearLevelEl = document.getElementById('clearLevel');
+      this.clearSmashedEl = document.getElementById('clearSmashed');
+      this.clearBonusEl = document.getElementById('clearBonus');
+      this.nextLevelBtn = document.getElementById('nextLevelBtn');
+
+      // In-Game HUD UI
       this.hpBarContainer = document.getElementById('hpBarContainer');
       this.hpFill = document.getElementById('hpFill');
       this.hpValue = document.getElementById('hpValue');
@@ -65,6 +306,7 @@
       this.overchargeBadge = document.getElementById('overchargeBadge');
       this.scoreValue = document.getElementById('scoreValue');
       this.waveValue = document.getElementById('waveValue');
+      this.hudLevelValue = document.getElementById('hudLevelValue');
       this.waveLeftValue = document.getElementById('waveLeftValue');
       this.comboValue = document.getElementById('comboValue');
       this.centerHud = document.getElementById('centerHud');
@@ -79,27 +321,33 @@
       this.dashCooldownFill = document.getElementById('dashCooldownFill');
       this.rotateStatusMsg = document.getElementById('rotateStatusMsg');
 
+      // Saved Campaign Progress (localStorage)
+      this.bestScore = this._readStorageInt(STORAGE_KEY_SCORE, 0);
+      this.bestWave = this._readStorageInt(STORAGE_KEY_WAVE, 1);
+      this.unlockedLevel = Math.max(1, Math.min(MAX_LEVELS, this._readStorageInt(STORAGE_KEY_UNLOCKED, 1)));
+      this.levelStars = this._readStarsMap();
+
+      // Active Level & Theme
+      this.currentLevel = this.unlockedLevel;
+      this.levelConfig = this._getLevelConfig(this.currentLevel);
+
       // Viewport & Camera
       this.viewW = window.innerWidth;
       this.viewH = window.innerHeight;
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.cam = { x: WORLD_W * 0.5, y: WORLD_H * 0.5, shake: 0 };
 
-      // Pre-rendered static midnight circuit deck cache for 60-120 FPS speed
+      // Pre-rendered static neon circuit deck cache (rebuilt per level theme)
       this.floorCache = null;
-      this._buildFloorCache();
+      this._buildFloorCache(this.levelConfig);
 
       // Game State & Lightweight FPS Meter
-      this.state = 'lobby';
+      this.state = 'lobby'; // 'lobby' | 'playing' | 'paused' | 'gameover' | 'levelclear'
       this.lastTime = 0;
       this.elapsed = 0;
       this.showFps = false;
       this.fpsFrames = 0;
       this.fpsAccum = 0;
-
-      // Saved Records
-      this.bestScore = this._readStorageInt(STORAGE_KEY_SCORE, 0);
-      this.bestWave = this._readStorageInt(STORAGE_KEY_WAVE, 1);
 
       // Entities
       this.player = null;
@@ -113,7 +361,7 @@
       this.floatingTexts = [];
       this.afterimages = [];
 
-      // Structured Wave System + Boss Scramble State
+      // Structured 5-Wave Level System + Boss Scramble State
       this.score = 0;
       this.kills = 0;
       this.wave = 1;
@@ -121,6 +369,8 @@
       this.waveSpawned = 0;
       this.waveKilled = 0;
       this.wavePauseTimer = 0;
+      this.levelClearDelayTimer = 0;
+      this.pendingLevelClearData = null;
       this.combo = 1;
       this.comboTimer = 0;
       this.spawnTimer = 0;
@@ -157,16 +407,23 @@
       this._bindMultiTouch();
       this._bindDesktopFallback();
       this._syncLobbyStats();
-      this._resetWorld();
+      this._syncRoadmapUI();
+      this._resetWorld(this.unlockedLevel);
 
       this.lastTime = performance.now();
       requestAnimationFrame((t) => this._loop(t));
     }
 
+    _getLevelConfig(levelNum) {
+      const idx = Math.max(0, Math.min(LEVEL_CONFIGS.length - 1, (levelNum || 1) - 1));
+      return LEVEL_CONFIGS[idx];
+    }
+
     /* ==========================================================
-       OFFSCREEN CACHE: MIDNIGHT INDIGO-CYAN NEON CIRCUIT DECK
+       OFFSCREEN CACHE: PER-LEVEL NEON CIRCUIT DECK
        ========================================================== */
-    _buildFloorCache() {
+    _buildFloorCache(cfg) {
+      const theme = cfg || this.levelConfig || LEVEL_CONFIGS[0];
       const off = document.createElement('canvas');
       off.width = WORLD_W;
       off.height = WORLD_H;
@@ -177,23 +434,23 @@
       const cx = WORLD_W * 0.5;
       const cy = TOP_WALL + innerH * 0.5;
 
-      g.fillStyle = '#070517';
+      g.fillStyle = theme.bgEdge;
       g.fillRect(0, 0, WORLD_W, WORLD_H);
 
       const baseGrad = g.createRadialGradient(cx, cy, 40, cx, cy, WORLD_W * 0.68);
-      baseGrad.addColorStop(0, '#13123a');
-      baseGrad.addColorStop(0.42, '#0d0c29');
-      baseGrad.addColorStop(0.82, '#09081f');
-      baseGrad.addColorStop(1, '#060516');
+      baseGrad.addColorStop(0, theme.bgCenter);
+      baseGrad.addColorStop(0.45, theme.bgMid);
+      baseGrad.addColorStop(0.84, theme.bgEdge);
+      baseGrad.addColorStop(1, '#050412');
       g.fillStyle = baseGrad;
       g.fillRect(WALL_PAD, TOP_WALL, innerW, innerH);
 
       const cornerAuras = [
-        { x: WALL_PAD + 80, y: TOP_WALL + 80, r: 340, col: 'rgba(0, 245, 255, 0.085)' },
-        { x: WORLD_W - WALL_PAD - 80, y: TOP_WALL + 80, r: 340, col: 'rgba(255, 0, 170, 0.075)' },
-        { x: WALL_PAD + 80, y: WORLD_H - WALL_PAD - 80, r: 340, col: 'rgba(255, 0, 170, 0.075)' },
-        { x: WORLD_W - WALL_PAD - 80, y: WORLD_H - WALL_PAD - 80, r: 340, col: 'rgba(0, 245, 255, 0.085)' },
-        { x: cx, y: cy, r: 290, col: 'rgba(37, 99, 235, 0.12)' },
+        { x: WALL_PAD + 80, y: TOP_WALL + 80, r: 340, col: `rgba(${theme.rgbPrimary}, 0.095)` },
+        { x: WORLD_W - WALL_PAD - 80, y: TOP_WALL + 80, r: 340, col: `rgba(${theme.rgbSecondary}, 0.085)` },
+        { x: WALL_PAD + 80, y: WORLD_H - WALL_PAD - 80, r: 340, col: `rgba(${theme.rgbSecondary}, 0.085)` },
+        { x: WORLD_W - WALL_PAD - 80, y: WORLD_H - WALL_PAD - 80, r: 340, col: `rgba(${theme.rgbPrimary}, 0.095)` },
+        { x: cx, y: cy, r: 290, col: `rgba(${theme.rgbPrimary}, 0.11)` },
       ];
       for (const a of cornerAuras) {
         const rg = g.createRadialGradient(a.x, a.y, 10, a.x, a.y, a.r);
@@ -204,7 +461,7 @@
       }
 
       const subTile = 32;
-      g.strokeStyle = 'rgba(0, 245, 255, 0.032)';
+      g.strokeStyle = `rgba(${theme.rgbPrimary}, 0.032)`;
       g.lineWidth = 1;
       g.beginPath();
       for (let x = WALL_PAD; x <= WORLD_W - WALL_PAD; x += subTile) {
@@ -218,7 +475,7 @@
       g.stroke();
 
       const mainTile = 64;
-      g.strokeStyle = 'rgba(0, 245, 255, 0.095)';
+      g.strokeStyle = `rgba(${theme.rgbPrimary}, 0.095)`;
       g.lineWidth = 1;
       g.beginPath();
       for (let x = WALL_PAD; x <= WORLD_W - WALL_PAD; x += mainTile) {
@@ -231,7 +488,7 @@
       }
       g.stroke();
 
-      g.fillStyle = 'rgba(0, 245, 255, 0.22)';
+      g.fillStyle = `rgba(${theme.rgbPrimary}, 0.24)`;
       for (let x = WALL_PAD + mainTile; x < WORLD_W - WALL_PAD; x += mainTile * 2) {
         for (let y = TOP_WALL + mainTile; y < WORLD_H - WALL_PAD; y += mainTile * 2) {
           g.fillRect(x - 1.5, y - 1.5, 3, 3);
@@ -253,7 +510,7 @@
 
         const endpoints = [pts[0], pts[pts.length - 1]];
         for (const ep of endpoints) {
-          g.fillStyle = '#09081f';
+          g.fillStyle = theme.bgMid;
           g.beginPath();
           g.arc(ep[0], ep[1], 4.2, 0, Math.PI * 2);
           g.fill();
@@ -264,14 +521,14 @@
         g.restore();
       };
 
-      drawCircuitPath([[WALL_PAD + 14, cy], [cx - 126, cy]], 'rgba(0, 245, 255, 0.28)', 2.4, '#00f5ff');
-      drawCircuitPath([[WORLD_W - WALL_PAD - 14, cy], [cx + 126, cy]], 'rgba(255, 0, 170, 0.26)', 2.4, '#ff00aa');
-      drawCircuitPath([[cx, TOP_WALL + 14], [cx, cy - 126]], 'rgba(0, 245, 255, 0.28)', 2.4, '#00f5ff');
-      drawCircuitPath([[cx, WORLD_H - WALL_PAD - 14], [cx, cy + 126]], 'rgba(255, 0, 170, 0.26)', 2.4, '#ff00aa');
+      drawCircuitPath([[WALL_PAD + 14, cy], [cx - 126, cy]], `rgba(${theme.rgbPrimary}, 0.30)`, 2.4, theme.primary);
+      drawCircuitPath([[WORLD_W - WALL_PAD - 14, cy], [cx + 126, cy]], `rgba(${theme.rgbSecondary}, 0.28)`, 2.4, theme.secondary);
+      drawCircuitPath([[cx, TOP_WALL + 14], [cx, cy - 126]], `rgba(${theme.rgbPrimary}, 0.30)`, 2.4, theme.primary);
+      drawCircuitPath([[cx, WORLD_H - WALL_PAD - 14], [cx, cy + 126]], `rgba(${theme.rgbSecondary}, 0.28)`, 2.4, theme.secondary);
 
       for (const offset of [-14, 14]) {
-        drawCircuitPath([[WALL_PAD + 48, cy + offset], [cx - 165, cy + offset]], 'rgba(0, 245, 255, 0.12)', 1.2, 'rgba(0, 245, 255, 0.45)');
-        drawCircuitPath([[WORLD_W - WALL_PAD - 48, cy + offset], [cx + 165, cy + offset]], 'rgba(255, 0, 170, 0.12)', 1.2, 'rgba(255, 0, 170, 0.45)');
+        drawCircuitPath([[WALL_PAD + 48, cy + offset], [cx - 165, cy + offset]], `rgba(${theme.rgbPrimary}, 0.13)`, 1.2, `rgba(${theme.rgbPrimary}, 0.48)`);
+        drawCircuitPath([[WORLD_W - WALL_PAD - 48, cy + offset], [cx + 165, cy + offset]], `rgba(${theme.rgbSecondary}, 0.13)`, 1.2, `rgba(${theme.rgbSecondary}, 0.48)`);
       }
 
       const quadTraces = [
@@ -283,15 +540,16 @@
       ];
 
       for (const rawPts of quadTraces) {
-        drawCircuitPath(rawPts, 'rgba(0, 245, 255, 0.2)', 1.7, 'rgba(0, 245, 255, 0.72)');
+        drawCircuitPath(rawPts, `rgba(${theme.rgbPrimary}, 0.21)`, 1.7, `rgba(${theme.rgbPrimary}, 0.74)`);
         const tr = rawPts.map(([x, y]) => [WORLD_W - x, y]);
-        drawCircuitPath(tr, 'rgba(255, 0, 170, 0.18)', 1.7, 'rgba(255, 0, 170, 0.72)');
+        drawCircuitPath(tr, `rgba(${theme.rgbSecondary}, 0.19)`, 1.7, `rgba(${theme.rgbSecondary}, 0.74)`);
         const bl = rawPts.map(([x, y]) => [x, (TOP_WALL + WORLD_H - WALL_PAD) - y]);
-        drawCircuitPath(bl, 'rgba(255, 0, 170, 0.18)', 1.7, 'rgba(255, 0, 170, 0.72)');
+        drawCircuitPath(bl, `rgba(${theme.rgbSecondary}, 0.19)`, 1.7, `rgba(${theme.rgbSecondary}, 0.74)`);
         const br = rawPts.map(([x, y]) => [WORLD_W - x, (TOP_WALL + WORLD_H - WALL_PAD) - y]);
-        drawCircuitPath(br, 'rgba(0, 245, 255, 0.2)', 1.7, 'rgba(0, 245, 255, 0.72)');
+        drawCircuitPath(br, `rgba(${theme.rgbPrimary}, 0.21)`, 1.7, `rgba(${theme.rgbPrimary}, 0.74)`);
       }
 
+      // Center Octagonal Reactor Deck Pad
       g.save();
       g.translate(cx, cy);
       g.beginPath();
@@ -303,58 +561,63 @@
         else g.lineTo(rx, ry);
       }
       g.closePath();
-      g.fillStyle = 'rgba(18, 22, 64, 0.52)';
+      g.fillStyle = 'rgba(14, 16, 44, 0.56)';
       g.fill();
-      g.strokeStyle = 'rgba(0, 245, 255, 0.34)';
+      g.strokeStyle = `rgba(${theme.rgbPrimary}, 0.38)`;
       g.lineWidth = 2;
       g.stroke();
 
       g.beginPath();
       g.arc(0, 0, 96, 0, Math.PI * 2);
-      g.fillStyle = 'rgba(10, 14, 42, 0.65)';
+      g.fillStyle = 'rgba(10, 12, 34, 0.68)';
       g.fill();
-      g.strokeStyle = 'rgba(255, 0, 170, 0.28)';
+      g.strokeStyle = `rgba(${theme.rgbSecondary}, 0.34)`;
       g.lineWidth = 1.5;
       g.stroke();
       g.restore();
 
+      // Pillar Floor Mounting Pads
       for (const pil of PILLARS) {
         const padGrad = g.createLinearGradient(pil.x - 14, pil.y - 14, pil.x + pil.w + 14, pil.y + pil.h + 14);
-        padGrad.addColorStop(0, 'rgba(0, 245, 255, 0.26)');
-        padGrad.addColorStop(1, 'rgba(255, 0, 170, 0.26)');
+        padGrad.addColorStop(0, `rgba(${theme.rgbPrimary}, 0.28)`);
+        padGrad.addColorStop(1, `rgba(${theme.rgbSecondary}, 0.28)`);
         g.strokeStyle = padGrad;
         g.lineWidth = 1.5;
         g.strokeRect(pil.x - 10, pil.y - 10, pil.w + 20, pil.h + 20);
       }
 
+      // Extruded Top Wall & Perimeter Border
       const wallGrad = g.createLinearGradient(0, TOP_WALL - 18, 0, TOP_WALL);
-      wallGrad.addColorStop(0, '#1f1954');
-      wallGrad.addColorStop(1, '#110f36');
+      wallGrad.addColorStop(0, theme.pillarTopA);
+      wallGrad.addColorStop(1, theme.bgMid);
       g.fillStyle = wallGrad;
       g.fillRect(WALL_PAD, TOP_WALL - 18, innerW, 18);
 
       const railGrad = g.createLinearGradient(WALL_PAD, 0, WORLD_W - WALL_PAD, 0);
-      railGrad.addColorStop(0, '#00f5ff');
-      railGrad.addColorStop(0.5, '#6d28d9');
-      railGrad.addColorStop(1, '#ff00aa');
+      railGrad.addColorStop(0, theme.primary);
+      railGrad.addColorStop(0.5, theme.secondary);
+      railGrad.addColorStop(1, theme.primary);
       g.fillStyle = railGrad;
       g.fillRect(WALL_PAD, TOP_WALL - 18, innerW, 3);
 
       const borderGrad = g.createLinearGradient(WALL_PAD, TOP_WALL, WORLD_W - WALL_PAD, WORLD_H - WALL_PAD);
-      borderGrad.addColorStop(0, '#00f5ff');
-      borderGrad.addColorStop(0.5, '#3b82f6');
-      borderGrad.addColorStop(1, '#ff00aa');
+      borderGrad.addColorStop(0, theme.primary);
+      borderGrad.addColorStop(0.5, theme.secondary);
+      borderGrad.addColorStop(1, theme.primary);
       g.strokeStyle = borderGrad;
       g.lineWidth = 3;
       g.strokeRect(WALL_PAD, TOP_WALL, innerW, innerH);
 
-      g.strokeStyle = 'rgba(0, 245, 255, 0.22)';
+      g.strokeStyle = `rgba(${theme.rgbPrimary}, 0.24)`;
       g.lineWidth = 1;
       g.strokeRect(WALL_PAD + 6, TOP_WALL + 6, innerW - 12, innerH - 12);
 
       this.floorCache = off;
     }
 
+    /* ==========================================================
+       LOCALSTORAGE PROGRESS & ROADMAP SYNC (LEVEL 1 TO 10)
+       ========================================================== */
     _readStorageInt(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -371,9 +634,115 @@
       } catch (_) {}
     }
 
+    _readStarsMap() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_STARS);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return {};
+        const clean = {};
+        for (let lvl = 1; lvl <= MAX_LEVELS; lvl++) {
+          const v = parseInt(parsed[String(lvl)], 10);
+          if (Number.isFinite(v) && v >= 1 && v <= 3) {
+            clean[String(lvl)] = v;
+          }
+        }
+        return clean;
+      } catch (_) {
+        return {};
+      }
+    }
+
+    _writeStarsMap() {
+      try {
+        localStorage.setItem(STORAGE_KEY_STARS, JSON.stringify(this.levelStars));
+      } catch (_) {}
+    }
+
     _syncLobbyStats() {
       if (this.bestScoreValue) this.bestScoreValue.textContent = String(this.bestScore);
       if (this.bestWaveValue) this.bestWaveValue.textContent = String(this.bestWave);
+      if (this.lobbyCurrentLevel) {
+        const cfg = this._getLevelConfig(this.unlockedLevel);
+        this.lobbyCurrentLevel.textContent = `LEVEL ${this.unlockedLevel} - ${cfg.name}`;
+      }
+    }
+
+    _syncRoadmapUI() {
+      let totalStars = 0;
+
+      for (const node of this.levelNodeEls) {
+        const lvl = parseInt(node.dataset.level, 10);
+        if (!Number.isFinite(lvl)) continue;
+
+        const earned = this.levelStars[String(lvl)] || 0;
+        totalStars += earned;
+
+        node.classList.remove('state-completed', 'state-current', 'state-unlocked', 'state-locked');
+
+        if (lvl > this.unlockedLevel) {
+          node.classList.add('state-locked');
+          node.disabled = true;
+        } else if (earned > 0 && lvl < this.unlockedLevel) {
+          node.classList.add('state-completed');
+          node.disabled = false;
+        } else if (earned > 0 && lvl === MAX_LEVELS) {
+          node.classList.add('state-completed');
+          node.disabled = false;
+        } else if (lvl === this.unlockedLevel) {
+          node.classList.add('state-current');
+          node.disabled = false;
+        } else {
+          node.classList.add('state-unlocked');
+          node.disabled = false;
+        }
+
+        const stars = node.querySelectorAll('.node-star');
+        stars.forEach((starEl, idx) => {
+          starEl.classList.toggle('star-filled', idx < earned);
+        });
+      }
+
+      if (this.roadmapTotalStars) {
+        this.roadmapTotalStars.textContent = `${totalStars} / ${MAX_LEVELS * 3}`;
+      }
+      if (this.roadmapUnlockedCount) {
+        this.roadmapUnlockedCount.textContent = `${this.unlockedLevel} / ${MAX_LEVELS}`;
+      }
+
+      // Animate glowing staircase line up to highest unlocked level
+      if (this.roadmapProgressLine && typeof this.roadmapProgressLine.getTotalLength === 'function') {
+        try {
+          const totalLen = this.roadmapProgressLine.getTotalLength();
+          const frac = (this.unlockedLevel - 1) / (MAX_LEVELS - 1);
+          const visibleLen = Math.max(0, totalLen * frac);
+          this.roadmapProgressLine.style.strokeDasharray = `${totalLen}`;
+          this.roadmapProgressLine.style.strokeDashoffset = `${Math.max(0, totalLen - visibleLen)}`;
+        } catch (_) {}
+      }
+    }
+
+    openLevelMap() {
+      this._syncRoadmapUI();
+      if (this.levelClearScreen) this.levelClearScreen.classList.add('hidden');
+      if (this.levelMapScreen) this.levelMapScreen.classList.remove('hidden');
+
+      // Auto-scroll smoothly to bring the current unlocked level into view
+      requestAnimationFrame(() => {
+        if (!this.levelRoadmapScroll) return;
+        const targetNode = this.levelNodeEls.find((el) => parseInt(el.dataset.level, 10) === this.unlockedLevel);
+        if (targetNode) {
+          const leftPos = targetNode.offsetLeft - this.levelRoadmapScroll.clientWidth * 0.45;
+          this.levelRoadmapScroll.scrollTo({
+            left: Math.max(0, leftPos),
+            behavior: 'smooth',
+          });
+        }
+      });
+    }
+
+    closeLevelMap() {
+      if (this.levelMapScreen) this.levelMapScreen.classList.add('hidden');
     }
 
     _syncAudioButtons(muted) {
@@ -426,13 +795,49 @@
 
       bindBtn('tapLandscapeBtn', () => this._launchLandscapeMode());
 
+      // Lobby PLAY NOW directly launches the latest unlocked level!
       bindBtn('playBtn', () => {
         this._requestFullscreenAndLock();
-        this.startGame();
+        this.startLevel(this.unlockedLevel);
       });
 
-      bindBtn('retryBtn', () => this.startGame());
-      bindBtn('pauseRestartBtn', () => this.startGame());
+      // Lobby SELECT LEVEL & Roadmap Close
+      bindBtn('selectLevelBtn', () => this.openLevelMap());
+      bindBtn('closeLevelMapBtn', () => this.closeLevelMap());
+
+      // Level Roadmap Nodes (Tap any unlocked or completed level to play!)
+      for (const node of this.levelNodeEls) {
+        node.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const lvl = parseInt(node.dataset.level, 10);
+          if (!Number.isFinite(lvl)) return;
+          if (window.Sound) window.Sound.init();
+
+          if (lvl > this.unlockedLevel) {
+            if (window.Sound) window.Sound.playGunJammedClick();
+            return;
+          }
+          if (window.Sound) window.Sound.playUiClick();
+          this.closeLevelMap();
+          this._requestFullscreenAndLock();
+          this.startLevel(lvl);
+        });
+      }
+
+      // Level Clear Overlay Buttons
+      bindBtn('nextLevelBtn', () => {
+        const nextLvl = this.currentLevel < MAX_LEVELS ? this.currentLevel + 1 : MAX_LEVELS;
+        this.startLevel(nextLvl);
+      });
+      bindBtn('levelClearMapBtn', () => {
+        this.showLobby();
+        this.openLevelMap();
+      });
+      bindBtn('levelClearLobbyBtn', () => this.showLobby());
+
+      // Retry / Restart always replays the current active level from Wave 1
+      bindBtn('retryBtn', () => this.startLevel(this.currentLevel));
+      bindBtn('pauseRestartBtn', () => this.startLevel(this.currentLevel));
       bindBtn('resumeBtn', () => this.setPaused(false));
       bindBtn('pauseBtn', () => {
         if (this.state === 'playing') this.setPaused(true);
@@ -661,8 +1066,13 @@
           this.triggerDash();
         }
         if (e.code === 'Escape') {
-          if (this.state === 'playing') this.setPaused(true);
-          else if (this.state === 'paused') this.setPaused(false);
+          if (this.levelMapScreen && !this.levelMapScreen.classList.contains('hidden')) {
+            this.closeLevelMap();
+          } else if (this.state === 'playing') {
+            this.setPaused(true);
+          } else if (this.state === 'paused') {
+            this.setPaused(false);
+          }
         }
       });
 
@@ -765,11 +1175,16 @@
     }
 
     /* ==========================================================
-       GAME LIFECYCLE, STRUCTURED WAVES & BOSS WAVE 5/10/15...
+       GAME LIFECYCLE: 5 WAVES = 1 LEVEL (LEVEL 1 TO LEVEL 10)
        ========================================================== */
-    _resetWorld() {
+    _resetWorld(levelNum) {
       clearTimeout(this._bossAlertTid);
       clearTimeout(this._waveBannerTid);
+
+      const safeLevel = Math.max(1, Math.min(MAX_LEVELS, levelNum || this.currentLevel || 1));
+      this.currentLevel = safeLevel;
+      this.levelConfig = this._getLevelConfig(safeLevel);
+      this._buildFloorCache(this.levelConfig);
 
       this.player = {
         x: WORLD_W * 0.5,
@@ -811,6 +1226,8 @@
       this.combo = 1;
       this.comboTimer = 0;
       this.wavePauseTimer = 0;
+      this.levelClearDelayTimer = 0;
+      this.pendingLevelClearData = null;
       this.jamClickCooldown = 0;
       this.hudScrambleTimer = 0;
       this.shieldHintCooldown = 0;
@@ -826,51 +1243,56 @@
     }
 
     _setupWave(waveNum, showAnnounce = true) {
-      this.wave = waveNum;
+      const cfg = this.levelConfig;
+      this.wave = Math.max(1, Math.min(WAVES_PER_LEVEL, waveNum));
       this.boss = null;
       this.bossProjectiles = [];
       if (this.hijack) this.hijack.setBossAlert('');
       this._setHudScrambled(false);
 
-      const isBossWave = waveNum % 5 === 0;
-      this.waveQuota = isBossWave ? 1 : 8 + (waveNum - 1) * 3;
+      const isBossWave = this.wave === WAVES_PER_LEVEL;
+      this.waveQuota = isBossWave ? 1 : cfg.baseQuota + (this.wave - 1) * cfg.quotaStep;
       this.waveSpawned = 0;
       this.waveKilled = 0;
       this.spawnTimer = 0.55;
-      this.hijackSpawnTimer = Math.max(3.6, 6.0 - waveNum * 0.35);
+      this.hijackSpawnTimer = Math.max(3.2, cfg.hijackInterval - (this.wave - 1) * 0.35);
 
-      if (this.wave > this.bestWave) {
-        this.bestWave = this.wave;
+      const globalWave = (this.currentLevel - 1) * WAVES_PER_LEVEL + this.wave;
+      if (globalWave > this.bestWave) {
+        this.bestWave = globalWave;
         this._writeStorageInt(STORAGE_KEY_WAVE, this.bestWave);
         this._syncLobbyStats();
       }
 
       if (isBossWave) {
-        this._spawnBoss(waveNum);
+        this._spawnBoss();
         return;
       }
 
       if (showAnnounce) {
-        let sub = 'SURVIVE THE SWARM';
-        if (waveNum === 1) sub = 'WATCH OUT FOR THIEF & LEECH';
-        else if (waveNum === 2) sub = 'NEW THREAT: THE JAMMER (INVERTS JOYSTICK)';
-        else if (waveNum === 3) sub = 'NEW THREAT: THE MIMIC (FAKE BUTTON TRAP)';
-        else if (waveNum === 4) sub = 'PRO MIMIC ACTIVE - WATCH FOR F1RE / D4SH!';
-        else sub = 'ALL HIJACKERS AT FULL ALERT!';
-        this._showWaveBanner(`WAVE ${waveNum}`, sub);
+        let sub = `SECTOR ${cfg.name} - WAVE ${this.wave} OF ${WAVES_PER_LEVEL}`;
+        if (this.currentLevel === 1) {
+          if (this.wave === 1) sub = 'WATCH OUT FOR THIEF & LEECH';
+          else if (this.wave === 2) sub = 'NEW THREAT: THE JAMMER (INVERTS JOYSTICK)';
+          else if (this.wave === 3) sub = 'NEW THREAT: THE MIMIC (FAKE BUTTON TRAP)';
+          else if (this.wave === 4) sub = 'PRO MIMIC ACTIVE - WATCH FOR F1RE / D4SH!';
+        } else if (this.wave === 4) {
+          sub = `FINAL WAVE BEFORE LVL ${this.currentLevel} OVERLORD!`;
+        }
+        this._showWaveBanner(`LVL ${this.currentLevel} // WAVE ${this.wave}`, sub);
       }
     }
 
-    _spawnBoss(waveNum) {
-      const tier = Math.max(1, Math.floor(waveNum / 5));
-      const maxHp = 1050 + (tier - 1) * 550;
+    _spawnBoss() {
+      const cfg = this.levelConfig;
+      const tier = this.currentLevel;
+      const maxHp = cfg.bossHp;
 
-      // Spawn Boss right in the visible upper-center of the player's current camera
       const spawnX = Math.max(WALL_PAD + 95, Math.min(WORLD_W - WALL_PAD - 95, this.cam.x));
       const spawnY = Math.max(TOP_WALL + 145, Math.min(WORLD_H - WALL_PAD - 140, this.cam.y - 70));
 
       this.boss = {
-        name: 'HUD OVERLORD',
+        name: tier === MAX_LEVELS ? 'OMEGA OVERLORD' : 'HUD OVERLORD',
         tier,
         x: spawnX,
         y: spawnY,
@@ -879,17 +1301,17 @@
         maxHp,
         shieldActive: true,
         shieldBreakTimer: 0,
-        shieldBreakDuration: 8.5,
+        shieldBreakDuration: Math.max(6.8, 8.8 - (tier - 1) * 0.2),
         patrolDir: 1,
-        speed: 96 + (tier - 1) * 14,
+        speed: cfg.bossSpeed,
         angle: Math.PI * 0.5,
         flash: 0,
         shieldFlash: 0,
-        attackTimer: 2.0,
+        attackTimer: 1.9,
         volleyCount: 0,
-        scrambleTimer: 10.2,
-        hijackOrderTimer: 2.6, // Sends first Thief/Leech quickly, then every 4-5s guaranteed!
-        minionTimer: 5.5,
+        scrambleTimer: cfg.scrambleMin,
+        hijackOrderTimer: 2.5,
+        minionTimer: Math.max(3.8, 6.2 - (tier - 1) * 0.22),
       };
 
       this.waveSpawned = 1;
@@ -900,8 +1322,13 @@
         window.Sound.playElectricShock();
       }
 
-      this._showWaveBanner('WARNING', 'HUD OVERLORD DETECTED', 2700);
-      if (this.hijack) this.hijack.setBossAlert('WARNING: HUD OVERLORD DETECTED');
+      const subTitle =
+        tier === MAX_LEVELS
+          ? 'FINAL BOSS: OMEGA OVERLORD DETECTED'
+          : `LVL ${tier} BOSS: HUD OVERLORD DETECTED`;
+
+      this._showWaveBanner('WARNING', subTitle, 2700);
+      if (this.hijack) this.hijack.setBossAlert(`WARNING: ${subTitle}`);
       clearTimeout(this._bossAlertTid);
       this._bossAlertTid = setTimeout(() => {
         if (this.hijack) this.hijack.setBossAlert('');
@@ -919,18 +1346,27 @@
       }, durationMs);
     }
 
-    startGame() {
-      this._resetWorld();
+    startLevel(levelNum) {
+      const safeLvl = Math.max(1, Math.min(MAX_LEVELS, levelNum || this.unlockedLevel || 1));
+      this._resetWorld(safeLvl);
       this.state = 'playing';
       if (this.lobbyScreen) this.lobbyScreen.classList.add('hidden');
+      if (this.levelMapScreen) this.levelMapScreen.classList.add('hidden');
+      if (this.levelClearScreen) this.levelClearScreen.classList.add('hidden');
       if (this.pauseScreen) this.pauseScreen.classList.add('hidden');
       if (this.gameOverScreen) this.gameOverScreen.classList.add('hidden');
       if (this.hudLayer) this.hudLayer.classList.remove('hidden');
-      this._showWaveBanner('WAVE 1', 'WATCH OUT FOR THIEF & LEECH');
+
+      const cfg = this.levelConfig;
+      this._showWaveBanner(`LEVEL ${cfg.level}: ${cfg.name}`, 'WAVE 1 OF 5 - ELIMINATE THE SWARM');
       setTimeout(() => {
         this._refreshJoystickMetrics();
         if (this.hijack) this.hijack.updateAnchors();
       }, 50);
+    }
+
+    startGame() {
+      this.startLevel(this.unlockedLevel);
     }
 
     setPaused(paused) {
@@ -950,14 +1386,67 @@
     }
 
     showLobby() {
-      this._resetWorld();
+      this._resetWorld(this.unlockedLevel);
       this._syncLobbyStats();
+      this._syncRoadmapUI();
       this.state = 'lobby';
       if (this.hudLayer) this.hudLayer.classList.add('hidden');
       if (this.pauseScreen) this.pauseScreen.classList.add('hidden');
       if (this.gameOverScreen) this.gameOverScreen.classList.add('hidden');
+      if (this.levelClearScreen) this.levelClearScreen.classList.add('hidden');
+      if (this.levelMapScreen) this.levelMapScreen.classList.add('hidden');
       if (this.waveBanner) this.waveBanner.classList.add('hidden');
       if (this.lobbyScreen) this.lobbyScreen.classList.remove('hidden');
+    }
+
+    _openLevelClearModal(data) {
+      this.state = 'levelclear';
+      this._setHudScrambled(false);
+      this._clearInputs();
+      if (this.hijack) this.hijack.setPaused(true);
+      if (this.waveBanner) this.waveBanner.classList.add('hidden');
+
+      const clearedLvl = data.level;
+      const stars = data.stars;
+      const isFinalConquest = clearedLvl >= MAX_LEVELS;
+
+      // Update Level Clear Title & Subtitle (Special Victory Message on Level 10!)
+      if (this.levelClearTitle) {
+        this.levelClearTitle.textContent = isFinalConquest ? 'ALL LEVELS CONQUERED!' : 'LEVEL CLEAR!';
+      }
+      if (this.levelClearSub) {
+        if (isFinalConquest) {
+          this.levelClearSub.textContent = 'ALL 10 SECTORS LIBERATED - ULTIMATE HUD MASTER!';
+        } else {
+          const nextCfg = this._getLevelConfig(clearedLvl + 1);
+          this.levelClearSub.textContent = `LEVEL ${clearedLvl} CLEARED - LEVEL ${clearedLvl + 1} (${nextCfg.name}) UNLOCKED!`;
+        }
+      }
+
+      // Render 1 to 3 Glowing Stars
+      if (this.levelClearStars) {
+        const starEls = this.levelClearStars.querySelectorAll('.clear-star');
+        starEls.forEach((el, idx) => {
+          el.classList.toggle('star-earned', idx < stars);
+        });
+      }
+
+      if (this.clearScoreEl) this.clearScoreEl.textContent = String(data.score);
+      if (this.clearLevelEl) this.clearLevelEl.textContent = `LVL ${clearedLvl}`;
+      if (this.clearSmashedEl) this.clearSmashedEl.textContent = String(data.smashed);
+      if (this.clearBonusEl) this.clearBonusEl.textContent = `+${data.bonus}`;
+
+      // Update NEXT LEVEL button label cleanly for Level 10 replay
+      if (this.nextLevelBtn) {
+        const spanEl = this.nextLevelBtn.querySelector('.play-btn-inner span');
+        if (spanEl) {
+          spanEl.textContent = isFinalConquest ? 'REPLAY LVL 10' : `NEXT LEVEL (${clearedLvl + 1})`;
+        }
+      }
+
+      this._syncLobbyStats();
+      this._syncRoadmapUI();
+      if (this.levelClearScreen) this.levelClearScreen.classList.remove('hidden');
     }
 
     triggerGameOver() {
@@ -974,8 +1463,9 @@
         this._writeStorageInt(STORAGE_KEY_SCORE, this.bestScore);
         isNewBest = true;
       }
-      if (this.wave > this.bestWave) {
-        this.bestWave = this.wave;
+      const globalWave = (this.currentLevel - 1) * WAVES_PER_LEVEL + this.wave;
+      if (globalWave > this.bestWave) {
+        this.bestWave = globalWave;
         this._writeStorageInt(STORAGE_KEY_WAVE, this.bestWave);
       }
       this._syncLobbyStats();
@@ -991,7 +1481,7 @@
       if (fScore) fScore.textContent = String(this.score);
       if (fKills) fKills.textContent = String(this.kills);
       if (fSmash) fSmash.textContent = String(this.hijack ? this.hijack.totalSmashed : 0);
-      if (fWave) fWave.textContent = String(this.wave);
+      if (fWave) fWave.textContent = `L${this.currentLevel}-W${this.wave}`;
 
       if (this.gameOverScreen) this.gameOverScreen.classList.remove('hidden');
     }
@@ -1055,6 +1545,9 @@
 
     damagePlayer(amount, bypassInvuln = false) {
       if (this.state !== 'playing' || !this.player) return;
+      // Ignore stray damage once Boss is defeated and celebration is playing
+      if (this.levelClearDelayTimer > 0) return;
+
       const p = this.player;
       if (!bypassInvuln && p.invulnTimer > 0) return;
 
@@ -1112,7 +1605,6 @@
           this._addFloatingText(b.x, b.y - b.radius - 18, `2.5X SMASH! -${dmg}`, '#00f5ff', 16);
         }
       } else {
-        // Shielded: ALWAYS at least 30% damage (min 3 HP) so player NEVER gets soft-locked!
         const finalDmg = b.shieldActive
           ? Math.max(3, Math.round(safeRaw * 0.3))
           : Math.round(safeRaw * 2.0);
@@ -1138,7 +1630,7 @@
       if (!b) return;
       const bx = b.x;
       const by = b.y;
-      const tier = b.tier || 1;
+      const clearedLevel = this.currentLevel;
 
       // Clear boss reference safely BEFORE any FX or HUD sync
       this.boss = null;
@@ -1146,7 +1638,7 @@
       this.waveKilled = this.waveQuota;
       this.kills++;
 
-      // Immediately end HUD SCRAMBLE and return all buttons to default positions!
+      // Immediately stop HUD SCRAMBLE & clear all screen hijackers
       clearTimeout(this._bossAlertTid);
       this._setHudScrambled(false);
       if (this.hijack) {
@@ -1160,11 +1652,11 @@
         window.Sound.playWaveClear();
       }
       this.addShake(22);
-      this.shockwaves.push({ x: bx, y: by, r: 20, maxR: 340, color: '#00f5ff', alpha: 1 });
-      this.shockwaves.push({ x: bx, y: by, r: 10, maxR: 260, color: '#ff00aa', alpha: 1 });
+      this.shockwaves.push({ x: bx, y: by, r: 20, maxR: 340, color: this.levelConfig.primary, alpha: 1 });
+      this.shockwaves.push({ x: bx, y: by, r: 10, maxR: 260, color: this.levelConfig.secondary, alpha: 1 });
       this.shockwaves.push({ x: bx, y: by, r: 5, maxR: 190, color: '#ffcf33', alpha: 1 });
-      this._spawnBurst(bx, by, '#00f5ff', 44, 380);
-      this._spawnBurst(bx, by, '#ff00aa', 38, 320);
+      this._spawnBurst(bx, by, this.levelConfig.primary, 46, 390);
+      this._spawnBurst(bx, by, this.levelConfig.secondary, 40, 330);
 
       // Clear escort minions cleanly
       for (let i = this.enemies.length - 1; i >= 0; i--) {
@@ -1173,17 +1665,52 @@
       }
       this.enemies = [];
 
-      const bossBonus = 1200 * tier;
+      // Calculate 1 to 3 Star Rating based on remaining Player HP
+      const remainingHp = this.player ? this.player.hp : 0;
+      const starsEarned = remainingHp >= 75 ? 3 : remainingHp >= 40 ? 2 : 1;
+
+      const bossBonus = 1000 + clearedLevel * 300;
       this.score += bossBonus;
-      if (this.player) {
-        this.player.hp = Math.min(this.player.maxHp, this.player.hp + 40);
+
+      // Persist Score, Best Wave, Stars & Next Level Unlock in localStorage
+      if (this.score > this.bestScore) {
+        this.bestScore = this.score;
+        this._writeStorageInt(STORAGE_KEY_SCORE, this.bestScore);
       }
+      const prevStars = this.levelStars[String(clearedLevel)] || 0;
+      if (starsEarned > prevStars) {
+        this.levelStars[String(clearedLevel)] = starsEarned;
+        this._writeStarsMap();
+      }
+      if (clearedLevel < MAX_LEVELS && this.unlockedLevel <= clearedLevel) {
+        this.unlockedLevel = clearedLevel + 1;
+        this._writeStorageInt(STORAGE_KEY_UNLOCKED, this.unlockedLevel);
+      }
+      const globalWave = clearedLevel * WAVES_PER_LEVEL;
+      if (globalWave > this.bestWave) {
+        this.bestWave = globalWave;
+        this._writeStorageInt(STORAGE_KEY_WAVE, this.bestWave);
+      }
+      this._syncLobbyStats();
+      this._syncRoadmapUI();
 
-      // Auto-advance to Wave 6 (wave + 1) after exactly 2.0 seconds!
-      this.wavePauseTimer = 2.0;
+      this._addFloatingText(
+        bx,
+        by - 16,
+        clearedLevel >= MAX_LEVELS ? 'ALL LEVELS CONQUERED!' : `LEVEL ${clearedLevel} CLEARED! +${bossBonus}`,
+        '#ffcf33',
+        18
+      );
 
-      this._addFloatingText(bx, by - 16, `OVERLORD DESTROYED! +${bossBonus}`, '#ffcf33', 18);
-      this._showWaveBanner('BOSS DEFEATED!', `+${bossBonus} SCORE  |  WAVE ${this.wave + 1} INCOMING`, 1900);
+      // Short 1.35s explosion showcase before opening the LEVEL CLEAR overlay
+      this.pendingLevelClearData = {
+        level: clearedLevel,
+        stars: starsEarned,
+        score: this.score,
+        smashed: this.hijack ? this.hijack.totalSmashed : 0,
+        bonus: bossBonus,
+      };
+      this.levelClearDelayTimer = 1.35;
       this._syncHud();
     }
 
@@ -1253,7 +1780,7 @@
       this.addShake(16);
 
       const blastRadius = 185;
-      const blastDmg = 145;
+      const blastDmg = 145 + (this.currentLevel - 1) * 14;
 
       this.shockwaves.push({ x: wx, y: wy, r: 16, maxR: blastRadius, color: '#00f5ff', alpha: 1 });
       this.shockwaves.push({ x: wx, y: wy, r: 8, maxR: blastRadius * 0.72, color: '#ff00aa', alpha: 0.95 });
@@ -1265,7 +1792,6 @@
 
       let hitCount = 0;
 
-      // Boss hit -> Shatters Neon Shield & deals 2.5X bonus damage!
       if (this.boss) {
         const bd = Math.hypot(this.boss.x - wx, this.boss.y - wy);
         if (bd <= blastRadius + this.boss.radius + 35) {
@@ -1309,7 +1835,6 @@
        MAIN DELTA-TIME UPDATE LOOP (Crash-Resilient 60-120 FPS)
        ========================================================== */
     _loop(now) {
-      // Schedule next frame FIRST so the loop can never permanently freeze
       requestAnimationFrame((t) => this._loop(t));
 
       const rawDt = (now - this.lastTime) / 1000;
@@ -1331,7 +1856,7 @@
           }
           this._updatePlaying(dt);
           this._render();
-        } else if (this.state === 'paused' || this.state === 'gameover') {
+        } else if (this.state === 'paused' || this.state === 'gameover' || this.state === 'levelclear') {
           this._render();
         }
       } catch (err) {
@@ -1368,25 +1893,26 @@
       const p = this.player;
       if (!b || !p) return;
 
+      const cfg = this.levelConfig;
+
       if (b.flash > 0) b.flash -= dt;
       if (b.shieldFlash > 0) b.shieldFlash -= dt;
       if (this.shieldHintCooldown > 0) this.shieldHintCooldown -= dt;
 
-      // Shield recharge timer after being shattered
       if (!b.shieldActive) {
         b.shieldBreakTimer -= dt;
         if (b.shieldBreakTimer <= 0) {
           b.shieldActive = true;
-          this.shockwaves.push({ x: b.x, y: b.y, r: 10, maxR: 110, color: '#00f5ff', alpha: 0.8 });
-          this._addFloatingText(b.x, b.y - b.radius - 16, 'BOSS SHIELD RECHARGED!', '#00f5ff', 13);
+          this.shockwaves.push({ x: b.x, y: b.y, r: 10, maxR: 110, color: cfg.primary, alpha: 0.8 });
+          this._addFloatingText(b.x, b.y - b.radius - 16, 'BOSS SHIELD RECHARGED!', cfg.primary, 13);
         }
       }
 
-      // 3. Strict Boss Boundary Clamp: ALWAYS inside arena walls AND inside visible screen!
+      // Strict Boss Boundary Clamp: ALWAYS inside arena AND visible screen
       const marginSide = b.radius + 25;
       const arenaMinX = WALL_PAD + marginSide;
       const arenaMaxX = WORLD_W - WALL_PAD - marginSide;
-      const arenaMinY = TOP_WALL + b.radius + 68; // Safe margin below Top HUD + Boss HP Bar
+      const arenaMinY = TOP_WALL + b.radius + 68;
       const arenaMaxY = WORLD_H - WALL_PAD - marginSide;
 
       const camLeft = this.cam.x - this.viewW * 0.5;
@@ -1418,57 +1944,59 @@
       b.y = Math.max(boundMinY, Math.min(boundMaxY, b.y));
       b.angle = Math.atan2(p.y - b.y, p.x - b.x);
 
-      // Contact damage
       const distP = Math.hypot(p.x - b.x, p.y - b.y);
       if (distP < b.radius + p.radius) {
-        this.damagePlayer(18, false);
+        this.damagePlayer(16 + Math.floor(this.currentLevel * 0.8), false);
       }
 
-      // Boss Special Attack: HUD SCRAMBLE every 10-12 seconds (6 seconds duration)
+      // Boss Special Attack: HUD SCRAMBLE every ~8.5-12s (6 seconds duration)
       if (this.hudScrambleTimer <= 0) {
         b.scrambleTimer -= dt;
         if (b.scrambleTimer <= 0) {
           this._setHudScrambled(true);
-          b.scrambleTimer = 10.0 + Math.random() * 2.0;
+          b.scrambleTimer = cfg.scrambleMin + Math.random() * 1.8;
         }
       }
 
-      // Boss plasma volleys
+      // Boss plasma volleys (scales with level)
       b.attackTimer -= dt;
       if (b.attackTimer <= 0) {
         b.volleyCount++;
         const isRingBurst = b.volleyCount % 3 === 0;
+        const projSpeedBoost = 1 + (this.currentLevel - 1) * 0.04;
+        const projDmg = 10 + Math.floor(this.currentLevel * 0.7);
         if (isRingBurst) {
-          const bolts = 8;
+          const bolts = this.currentLevel >= 7 ? 10 : 8;
           for (let i = 0; i < bolts; i++) {
             const ang = (Math.PI * 2 * i) / bolts + this.elapsed;
             this.bossProjectiles.push({
               x: b.x + Math.cos(ang) * (b.radius + 6),
               y: b.y + Math.sin(ang) * (b.radius + 6),
-              vx: Math.cos(ang) * 290,
-              vy: Math.sin(ang) * 290,
+              vx: Math.cos(ang) * 280 * projSpeedBoost,
+              vy: Math.sin(ang) * 280 * projSpeedBoost,
               radius: 7,
-              damage: 12,
-              color: '#ff00aa',
+              damage: projDmg,
+              color: cfg.secondary,
               life: 3.4,
             });
           }
-          b.attackTimer = 2.5;
+          b.attackTimer = Math.max(1.85, 2.5 - (this.currentLevel - 1) * 0.06);
         } else {
-          [-0.24, 0, 0.24].forEach((offset) => {
+          const spreadOffsets = this.currentLevel >= 8 ? [-0.3, -0.15, 0, 0.15, 0.3] : [-0.24, 0, 0.24];
+          spreadOffsets.forEach((offset) => {
             const ang = b.angle + offset;
             this.bossProjectiles.push({
               x: b.x + Math.cos(ang) * (b.radius + 8),
               y: b.y + Math.sin(ang) * (b.radius + 8),
-              vx: Math.cos(ang) * 365,
-              vy: Math.sin(ang) * 365,
+              vx: Math.cos(ang) * 355 * projSpeedBoost,
+              vy: Math.sin(ang) * 355 * projSpeedBoost,
               radius: 7.5,
-              damage: 12,
-              color: '#00f5ff',
+              damage: projDmg,
+              color: cfg.primary,
               life: 3.2,
             });
           });
-          b.attackTimer = Math.max(1.55, 2.2 - (b.tier - 1) * 0.15);
+          b.attackTimer = Math.max(1.25, 2.15 - (this.currentLevel - 1) * 0.09);
         }
         if (window.Sound) window.Sound.playShoot(true);
       }
@@ -1477,14 +2005,15 @@
       b.hijackOrderTimer -= dt;
       if (b.hijackOrderTimer <= 0) {
         this._spawnBossHijacker(b.x, b.y);
-        b.hijackOrderTimer = 4.0 + Math.random() * 1.0; // Strictly 4-5 seconds
+        b.hijackOrderTimer = 4.0 + Math.random() * 1.0;
       }
 
-      // Occasional escort drone
+      // Escort drones (scaled slightly by level)
+      const maxMinions = Math.min(6, 3 + Math.floor(this.currentLevel / 3));
       b.minionTimer -= dt;
-      if (b.minionTimer <= 0 && this.enemies.length < 4) {
+      if (b.minionTimer <= 0 && this.enemies.length < maxMinions) {
         this._spawnArenaEnemy();
-        b.minionTimer = 6.2;
+        b.minionTimer = Math.max(3.8, 6.2 - (this.currentLevel - 1) * 0.22);
       }
     }
 
@@ -1497,7 +2026,8 @@
       const chosen = candidates[Math.floor(Math.random() * candidates.length)];
       const sx = originX - (this.cam.x - this.viewW * 0.5);
       const sy = originY - (this.cam.y - this.viewH * 0.5);
-      const launched = this.hijack.launchFromArena(chosen, sx, sy, this.wave);
+      const effectiveWaveForMimic = this.currentLevel >= 4 ? 4 : this.wave;
+      const launched = this.hijack.launchFromArena(chosen, sx, sy, effectiveWaveForMimic);
       if (launched) {
         this._spawnBurst(originX, originY, chosen === 'thief' ? '#ffcf33' : '#ff00aa', 14, 190);
       }
@@ -1507,6 +2037,18 @@
       const p = this.player;
       if (!p) return;
 
+      // Post-Boss celebration countdown -> opens LEVEL CLEAR overlay!
+      if (this.levelClearDelayTimer > 0) {
+        this.levelClearDelayTimer -= dt;
+        this._updateEffectsOnly(dt);
+        if (this.levelClearDelayTimer <= 0 && this.pendingLevelClearData) {
+          const data = this.pendingLevelClearData;
+          this.pendingLevelClearData = null;
+          this._openLevelClearModal(data);
+        }
+        return;
+      }
+
       // Active HUD Scramble countdown (6s -> restore cleanly)
       if (this.hudScrambleTimer > 0) {
         this.hudScrambleTimer -= dt;
@@ -1515,21 +2057,25 @@
         }
       }
 
-      // Wave breather / Wave completion check
+      // Wave breather / Wave 1 -> 5 progression within current Level
       if (this.wavePauseTimer > 0) {
         this.wavePauseTimer -= dt;
-        if (this.wavePauseTimer <= 0) {
+        if (this.wavePauseTimer <= 0 && this.wave < WAVES_PER_LEVEL) {
           this._setupWave(this.wave + 1, true);
         }
-      } else if (!this.boss) {
+      } else if (!this.boss && this.wave < WAVES_PER_LEVEL) {
         const regularEnemiesAlive = this.enemies.some((e) => e && !e.hijackType);
         if (this.waveSpawned >= this.waveQuota && !regularEnemiesAlive) {
-          this.wavePauseTimer = 2.2;
-          const waveBonus = 250 * this.wave;
+          this.wavePauseTimer = 2.1;
+          const waveBonus = (200 + this.currentLevel * 40) * this.wave;
           this.score += waveBonus;
           p.hp = Math.min(p.maxHp, p.hp + 18);
           if (window.Sound) window.Sound.playWaveClear();
-          this._showWaveBanner(`WAVE ${this.wave} CLEAR!`, `+${waveBonus} SCORE  |  +18 HEALTH`);
+          const nextSub =
+            this.wave === WAVES_PER_LEVEL - 1
+              ? `+${waveBonus} SCORE  |  BOSS APPROACHING!`
+              : `+${waveBonus} SCORE  |  +18 HEALTH`;
+          this._showWaveBanner(`WAVE ${this.wave} CLEAR!`, nextSub);
         }
       }
 
@@ -1608,29 +2154,30 @@
         }
       }
 
-      // Boss update OR Regular wave spawning
+      // Boss update OR Regular Wave 1-4 spawning
       if (this.boss) {
         this._updateBoss(dt);
       } else if (this.wavePauseTimer <= 0 && this.waveSpawned < this.waveQuota) {
         this.spawnTimer -= dt;
-        const maxOnField = Math.min(18, 7 + this.wave * 2);
+        const maxOnField = Math.min(22, 6 + this.wave * 2 + Math.floor(this.currentLevel * 0.8));
         if (this.spawnTimer <= 0 && this.enemies.length < maxOnField) {
           this._spawnArenaEnemy();
           this.waveSpawned++;
-          this.spawnTimer = Math.max(0.4, 1.25 - this.wave * 0.08);
+          const baseCadence = Math.max(0.32, 1.28 - (this.currentLevel - 1) * 0.06 - (this.wave - 1) * 0.08);
+          this.spawnTimer = baseCadence;
         }
       }
 
-      // Regular hijacker leapers on non-boss waves
+      // Regular hijacker leapers on Wave 1-4
       if (this.wavePauseTimer <= 0 && !this.boss) {
         this.hijackSpawnTimer -= dt;
         if (this.hijackSpawnTimer <= 0) {
           this._spawnHijackerLeaper();
-          this.hijackSpawnTimer = Math.max(4.4, 7.4 - this.wave * 0.42);
+          this.hijackSpawnTimer = Math.max(3.2, this.levelConfig.hijackInterval - (this.wave - 1) * 0.35);
         }
       }
 
-      // Update Player Bullets (CRASH-FIXED: cache shield state BEFORE damageBoss!)
+      // Update Player Bullets (Null-Safe Boss collision)
       for (let i = this.bullets.length - 1; i >= 0; i--) {
         const b = this.bullets[i];
         b.x += b.vx * dt;
@@ -1650,13 +2197,12 @@
           continue;
         }
 
-        // Boss collision check (Null-Safe!)
         if (this.boss) {
           const bossRef = this.boss;
           const wasShielded = !!bossRef.shieldActive;
           const bossHitR = wasShielded ? bossRef.radius + 14 : bossRef.radius;
           if (Math.hypot(bossRef.x - b.x, bossRef.y - b.y) <= bossHitR + b.radius) {
-            this._spawnBurst(b.x, b.y, wasShielded ? '#00f5ff' : '#ffcf33', 6, 170);
+            this._spawnBurst(b.x, b.y, wasShielded ? this.levelConfig.primary : '#ffcf33', 6, 170);
             if (window.Sound) window.Sound.playHit();
             this.bullets.splice(i, 1);
             this.damageBoss(b.damage, false);
@@ -1713,6 +2259,7 @@
       }
 
       // Update Enemies
+      const effectiveWaveForMimic = this.currentLevel >= 4 ? 4 : this.wave;
       for (let i = this.enemies.length - 1; i >= 0; i--) {
         const e = this.enemies[i];
         if (!e) {
@@ -1738,7 +2285,9 @@
             if (e.jumpCharge <= 0) {
               const sx = e.x - (this.cam.x - this.viewW * 0.5);
               const sy = e.y - (this.cam.y - this.viewH * 0.5);
-              const launched = this.hijack ? this.hijack.launchFromArena(e.hijackType, sx, sy, this.wave) : false;
+              const launched = this.hijack
+                ? this.hijack.launchFromArena(e.hijackType, sx, sy, effectiveWaveForMimic)
+                : false;
               if (launched) {
                 this._spawnBurst(e.x, e.y, e.color, 14, 170);
                 this.enemies.splice(i, 1);
@@ -1783,6 +2332,28 @@
         }
       }
 
+      this._updateEffectsOnly(dt);
+      if (this.hijack) this.hijack.update(dt);
+
+      // Smooth Camera Tracking + Guarantee player never slides behind Top 85px HUD
+      const camEase = Math.min(1, dt * 7.5);
+      const targetCamX = Math.max(this.viewW * 0.5, Math.min(WORLD_W - this.viewW * 0.5, p.x));
+      const targetCamY = Math.max(this.viewH * 0.5, Math.min(WORLD_H - this.viewH * 0.5, p.y));
+      this.cam.x += (WORLD_W > this.viewW ? targetCamX - this.cam.x : WORLD_W * 0.5 - this.cam.x) * camEase;
+      this.cam.y += (WORLD_H > this.viewH ? targetCamY - this.cam.y : WORLD_H * 0.5 - this.cam.y) * camEase;
+
+      if (WORLD_H > this.viewH) {
+        const maxCamYForHud = p.y + this.viewH * 0.5 - (TOP_WALL + p.radius);
+        if (this.cam.y > maxCamYForHud) {
+          this.cam.y = Math.max(this.viewH * 0.5, maxCamYForHud);
+        }
+      }
+
+      this.cam.shake = Math.max(0, this.cam.shake - dt * 34);
+      this._syncHud();
+    }
+
+    _updateEffectsOnly(dt) {
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const pt = this.particles[i];
         pt.x += pt.vx * dt;
@@ -1813,24 +2384,7 @@
         if (ft.life <= 0) this.floatingTexts.splice(i, 1);
       }
 
-      if (this.hijack) this.hijack.update(dt);
-
-      // Smooth Camera Tracking + Guarantee player never slides behind Top 85px HUD
-      const camEase = Math.min(1, dt * 7.5);
-      const targetCamX = Math.max(this.viewW * 0.5, Math.min(WORLD_W - this.viewW * 0.5, p.x));
-      const targetCamY = Math.max(this.viewH * 0.5, Math.min(WORLD_H - this.viewH * 0.5, p.y));
-      this.cam.x += (WORLD_W > this.viewW ? targetCamX - this.cam.x : WORLD_W * 0.5 - this.cam.x) * camEase;
-      this.cam.y += (WORLD_H > this.viewH ? targetCamY - this.cam.y : WORLD_H * 0.5 - this.cam.y) * camEase;
-
-      if (WORLD_H > this.viewH) {
-        const maxCamYForHud = p.y + this.viewH * 0.5 - (TOP_WALL + p.radius);
-        if (this.cam.y > maxCamYForHud) {
-          this.cam.y = Math.max(this.viewH * 0.5, maxCamYForHud);
-        }
-      }
-
-      this.cam.shake = Math.max(0, this.cam.shake - dt * 34);
-      this._syncHud();
+      this.cam.shake = Math.max(0, this.cam.shake - dt * 26);
     }
 
     _fireBullet() {
@@ -1852,7 +2406,7 @@
             vx: Math.cos(ang) * 1020,
             vy: Math.sin(ang) * 1020,
             radius: 5.5,
-            damage: 34,
+            damage: 34 + Math.floor((this.currentLevel - 1) * 2.2),
             color: '#00f5ff',
             life: 0.9,
           });
@@ -1865,7 +2419,7 @@
           vx: Math.cos(ang) * 800,
           vy: Math.sin(ang) * 800,
           radius: 4,
-          damage: 24,
+          damage: 24 + Math.floor((this.currentLevel - 1) * 1.6),
           color: '#ffcf33',
           life: 0.9,
         });
@@ -1877,19 +2431,27 @@
     }
 
     _spawnArenaEnemy() {
+      const cfg = this.levelConfig;
       const pos = this._randomEdgeSpawn();
-      const isHeavy = Math.random() < Math.min(0.35, 0.1 + this.wave * 0.045);
-      const isFast = !isHeavy && this.wave >= 2 && Math.random() < 0.28;
+      const heavyChance = Math.min(0.42, 0.08 + this.wave * 0.04 + (this.currentLevel - 1) * 0.025);
+      const isHeavy = Math.random() < heavyChance;
+      const isFast = !isHeavy && (this.wave >= 2 || this.currentLevel >= 2) && Math.random() < Math.min(0.45, 0.24 + (this.currentLevel - 1) * 0.025);
+
+      const baseHp = isHeavy ? 88 + this.wave * 12 : isFast ? 28 + this.wave * 4 : 40 + this.wave * 6;
+      const scaledHp = Math.round(baseHp * cfg.enemyHpMult);
+      const baseSpeed = isHeavy ? 78 + this.wave * 3 : isFast ? 166 + this.wave * 4 : 122 + this.wave * 4;
+      const scaledSpeed = Math.round(baseSpeed * cfg.enemySpeedMult);
+
       this.enemies.push({
         x: pos.x,
         y: pos.y,
         radius: isHeavy ? 21 : isFast ? 12 : 14,
-        hp: isHeavy ? 95 + this.wave * 14 : isFast ? 30 + this.wave * 4 : 42 + this.wave * 6,
-        maxHp: isHeavy ? 95 + this.wave * 14 : isFast ? 30 + this.wave * 4 : 42 + this.wave * 6,
-        speed: isHeavy ? 80 + this.wave * 3 : isFast ? 172 + this.wave * 4 : 128 + this.wave * 4,
-        damage: isHeavy ? 18 : 10,
-        color: isHeavy ? '#c366ff' : isFast ? '#00f5ff' : '#ff2e63',
-        scoreVal: isHeavy ? 45 : isFast ? 30 : 20,
+        hp: scaledHp,
+        maxHp: scaledHp,
+        speed: scaledSpeed,
+        damage: (isHeavy ? 16 : 9) + Math.floor(this.currentLevel * 0.7),
+        color: isHeavy ? '#c366ff' : isFast ? cfg.primary : '#ff2e63',
+        scoreVal: (isHeavy ? 45 : isFast ? 30 : 20) + (this.currentLevel - 1) * 5,
         isHeavy,
         angle: 0,
         flash: 0,
@@ -1902,9 +2464,14 @@
     _spawnHijackerLeaper() {
       if (!this.hijack) return;
       const pool = ['thief', 'leech'];
-      if (this.wave >= 2) pool.push('jammer');
-      if (this.wave >= 3) pool.push('mimic');
-      if (this.wave === 1 && this.waveKilled >= 5) pool.push('jammer');
+
+      // Level 1 teaches hijackers progressively; Level 2+ unlocks Jammer/Mimic faster!
+      if (this.currentLevel >= 2 || this.wave >= 2 || (this.wave === 1 && this.waveKilled >= 5)) {
+        pool.push('jammer');
+      }
+      if (this.currentLevel >= 3 || this.wave >= 3) {
+        pool.push('mimic');
+      }
 
       const candidates = pool.filter(
         (t) => !this.hijack.hasType(t) && !this.enemies.some((e) => e && e.hijackType === t)
@@ -1912,8 +2479,12 @@
       if (candidates.length === 0) return;
 
       let chosen = candidates[Math.floor(Math.random() * candidates.length)];
-      if (this.wave === 2 && candidates.includes('jammer') && Math.random() < 0.65) chosen = 'jammer';
-      if ((this.wave === 3 || this.wave === 4) && candidates.includes('mimic') && Math.random() < 0.65) chosen = 'mimic';
+      if (this.currentLevel === 1 && this.wave === 2 && candidates.includes('jammer') && Math.random() < 0.65) {
+        chosen = 'jammer';
+      }
+      if (this.currentLevel === 1 && (this.wave === 3 || this.wave === 4) && candidates.includes('mimic') && Math.random() < 0.65) {
+        chosen = 'mimic';
+      }
 
       const colorMap = {
         thief: '#ffcf33',
@@ -1923,16 +2494,17 @@
       };
 
       const pos = this._randomEdgeSpawn();
+      const leaperHp = Math.round(52 * this.levelConfig.enemyHpMult);
       this.enemies.push({
         x: pos.x,
         y: pos.y,
         radius: 16,
-        hp: 58,
-        maxHp: 58,
-        speed: 175,
+        hp: leaperHp,
+        maxHp: leaperHp,
+        speed: Math.round(168 * this.levelConfig.enemySpeedMult),
         damage: 8,
         color: colorMap[chosen],
-        scoreVal: 65,
+        scoreVal: 65 + (this.currentLevel - 1) * 10,
         isHeavy: false,
         angle: 0,
         flash: 0,
@@ -2072,6 +2644,7 @@
       const remaining = Math.max(0, this.waveQuota - this.waveKilled);
       if (this.scoreValue) this.scoreValue.textContent = String(this.score);
       if (this.waveValue) this.waveValue.textContent = String(this.wave);
+      if (this.hudLevelValue) this.hudLevelValue.textContent = `LVL ${this.currentLevel}`;
       if (this.waveLeftValue) this.waveLeftValue.textContent = this.boss ? 'BOSS' : String(remaining);
       if (this.comboValue) this.comboValue.textContent = `x${this.combo}`;
 
@@ -2086,14 +2659,15 @@
     }
 
     /* ==========================================================
-       MIDNIGHT INDIGO-CYAN NEON CIRCUIT DECK & BOSS RENDERING
+       PER-LEVEL NEON CIRCUIT DECK & BOSS RENDERING
        ========================================================== */
     _render() {
       const ctx = this.ctx;
       const w = this.viewW;
       const h = this.viewH;
+      const theme = this.levelConfig || LEVEL_CONFIGS[0];
 
-      ctx.fillStyle = '#070517';
+      ctx.fillStyle = theme.bgEdge;
       ctx.fillRect(0, 0, w, h);
 
       const shakeX = (Math.random() - 0.5) * this.cam.shake * 1.4;
@@ -2104,13 +2678,13 @@
       ctx.save();
       ctx.translate(ox, oy);
 
-      this._drawArenaFloor(ctx);
+      this._drawArenaFloor(ctx, theme);
 
       for (const sm of this.scorchMarks) {
         const g = ctx.createRadialGradient(sm.x, sm.y, 4, sm.x, sm.y, sm.r);
         g.addColorStop(0, `rgba(4, 2, 16, ${sm.alpha})`);
-        g.addColorStop(0.55, `rgba(0, 245, 255, ${sm.alpha * 0.2})`);
-        g.addColorStop(0.8, `rgba(255, 0, 170, ${sm.alpha * 0.1})`);
+        g.addColorStop(0.55, `rgba(${theme.rgbPrimary}, ${sm.alpha * 0.2})`);
+        g.addColorStop(0.8, `rgba(${theme.rgbSecondary}, ${sm.alpha * 0.1})`);
         g.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -2119,14 +2693,14 @@
       }
 
       if (this.player) {
-        this._drawLighting(ctx, this.player);
+        this._drawLighting(ctx, this.player, theme);
       }
 
       for (const af of this.afterimages) {
         ctx.save();
         ctx.translate(af.x, af.y);
         ctx.rotate(af.angle);
-        ctx.fillStyle = `rgba(0, 245, 255, ${af.alpha * 0.55})`;
+        ctx.fillStyle = `rgba(${theme.rgbPrimary}, ${af.alpha * 0.55})`;
         ctx.beginPath();
         ctx.arc(0, 0, 16, 0, Math.PI * 2);
         ctx.fill();
@@ -2144,13 +2718,13 @@
         ctx.restore();
       }
 
-      this._drawPillars25D(ctx);
+      this._drawPillars25D(ctx, theme);
 
       for (const e of this.enemies) {
         if (e) this._drawEnemy(ctx, e);
       }
       if (this.boss) {
-        this._drawBoss(ctx, this.boss);
+        this._drawBoss(ctx, this.boss, theme);
       }
 
       if (this.player && this.state !== 'lobby') {
@@ -2196,7 +2770,6 @@
       }
       ctx.globalAlpha = 1;
 
-      // Floating texts clamped horizontally inside visible viewport so Boss text NEVER clips!
       const minTextX = this.cam.x - w * 0.5 + 110;
       const maxTextX = this.cam.x + w * 0.5 - 110;
       const minTextY = this.cam.y - h * 0.5 + TOP_WALL + 40;
@@ -2216,13 +2789,12 @@
 
       ctx.restore();
 
-      // 4. Clean Non-Overlapping Boss Health Bar (Safely clear of GUN CHARGE panel!)
       if (this.boss && this.state !== 'lobby') {
-        this._drawBossHealthBarCanvas(ctx, this.boss);
+        this._drawBossHealthBarCanvas(ctx, this.boss, theme);
       }
     }
 
-    _drawArenaFloor(ctx) {
+    _drawArenaFloor(ctx, theme) {
       if (this.floorCache) {
         ctx.drawImage(this.floorCache, 0, 0);
       }
@@ -2236,7 +2808,7 @@
 
       ctx.save();
       ctx.rotate(t * 0.35);
-      ctx.strokeStyle = 'rgba(0, 245, 255, 0.34)';
+      ctx.strokeStyle = `rgba(${theme.rgbPrimary}, 0.36)`;
       ctx.lineWidth = 2;
       ctx.setLineDash([16, 12]);
       ctx.beginPath();
@@ -2246,7 +2818,7 @@
 
       ctx.save();
       ctx.rotate(-t * 0.62);
-      ctx.strokeStyle = 'rgba(255, 0, 170, 0.44)';
+      ctx.strokeStyle = `rgba(${theme.rgbSecondary}, 0.46)`;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.arc(0, 0, 74, 0, Math.PI * 0.65);
@@ -2258,8 +2830,8 @@
 
       const pulse = 0.55 + Math.sin(t * 2.8) * 0.25;
       const coreG = ctx.createRadialGradient(0, 0, 4, 0, 0, 46);
-      coreG.addColorStop(0, `rgba(0, 245, 255, ${(0.28 * pulse).toFixed(3)})`);
-      coreG.addColorStop(0.55, `rgba(255, 0, 170, ${(0.14 * pulse).toFixed(3)})`);
+      coreG.addColorStop(0, `rgba(${theme.rgbPrimary}, ${(0.28 * pulse).toFixed(3)})`);
+      coreG.addColorStop(0.55, `rgba(${theme.rgbSecondary}, ${(0.15 * pulse).toFixed(3)})`);
       coreG.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = coreG;
       ctx.beginPath();
@@ -2277,7 +2849,7 @@
         const tx = bus.x1 + (bus.x2 - bus.x1) * tailU;
         const ty = bus.y1 + (bus.y2 - bus.y1) * tailU;
 
-        ctx.strokeStyle = bus.color;
+        ctx.strokeStyle = bus.usePrimary ? theme.primary : theme.secondary;
         ctx.globalAlpha = 0.72;
         ctx.lineWidth = 2.6;
         ctx.beginPath();
@@ -2294,9 +2866,12 @@
       ctx.restore();
     }
 
-    _drawLighting(ctx, p) {
+    _drawLighting(ctx, p, theme) {
       const aura = ctx.createRadialGradient(p.x, p.y, 12, p.x, p.y, 260);
-      aura.addColorStop(0, p.overchargeTimer > 0 ? 'rgba(0, 245, 255, 0.25)' : 'rgba(0, 235, 255, 0.13)');
+      aura.addColorStop(
+        0,
+        p.overchargeTimer > 0 ? 'rgba(0, 245, 255, 0.25)' : `rgba(${theme.rgbPrimary}, 0.13)`
+      );
       aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = aura;
       ctx.beginPath();
@@ -2307,9 +2882,9 @@
       ctx.translate(p.x, p.y);
       ctx.rotate(p.angle);
       const cone = ctx.createRadialGradient(0, 0, 10, 0, 0, 340);
-      cone.addColorStop(0, 'rgba(180, 248, 255, 0.24)');
-      cone.addColorStop(0.55, 'rgba(0, 245, 255, 0.08)');
-      cone.addColorStop(1, 'rgba(0, 245, 255, 0)');
+      cone.addColorStop(0, 'rgba(200, 248, 255, 0.22)');
+      cone.addColorStop(0.55, `rgba(${theme.rgbPrimary}, 0.08)`);
+      cone.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = cone;
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -2319,7 +2894,7 @@
       ctx.restore();
     }
 
-    _drawPillars25D(ctx) {
+    _drawPillars25D(ctx, theme) {
       const glowPulse = 0.78 + Math.sin(this.elapsed * 3.4) * 0.22;
 
       for (const pil of PILLARS) {
@@ -2333,8 +2908,8 @@
           pil.y + pil.h * 0.55,
           pil.w * 0.92
         );
-        baseGlow.addColorStop(0, `rgba(255, 0, 170, ${(0.18 * glowPulse).toFixed(3)})`);
-        baseGlow.addColorStop(0.55, `rgba(0, 245, 255, ${(0.12 * glowPulse).toFixed(3)})`);
+        baseGlow.addColorStop(0, `rgba(${theme.rgbSecondary}, ${(0.18 * glowPulse).toFixed(3)})`);
+        baseGlow.addColorStop(0.55, `rgba(${theme.rgbPrimary}, ${(0.12 * glowPulse).toFixed(3)})`);
         baseGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = baseGlow;
         ctx.fillRect(pil.x - 36, pil.y - 26, pil.w + 72, pil.h + 62);
@@ -2343,29 +2918,28 @@
         ctx.fillRect(pil.x + 9, pil.y + 11, pil.w, pil.h);
 
         const frontGrad = ctx.createLinearGradient(pil.x, pil.y, pil.x, pil.y + pil.h);
-        frontGrad.addColorStop(0, '#1e1952');
-        frontGrad.addColorStop(0.55, '#131036');
-        frontGrad.addColorStop(1, '#0b0924');
+        frontGrad.addColorStop(0, theme.pillarTopA);
+        frontGrad.addColorStop(0.55, theme.bgMid);
+        frontGrad.addColorStop(1, theme.bgEdge);
         ctx.fillStyle = frontGrad;
         ctx.fillRect(pil.x, pil.y, pil.w, pil.h);
 
-        ctx.fillStyle = 'rgba(0, 245, 255, 0.65)';
+        ctx.fillStyle = `rgba(${theme.rgbPrimary}, 0.68)`;
         ctx.fillRect(pil.x, pil.y, 2, pil.h);
-        ctx.fillStyle = 'rgba(255, 0, 170, 0.7)';
+        ctx.fillStyle = `rgba(${theme.rgbSecondary}, 0.72)`;
         ctx.fillRect(pil.x + pil.w - 2, pil.y, 2, pil.h);
 
         const stripGrad = ctx.createLinearGradient(pil.x + 10, 0, pil.x + pil.w - 10, 0);
-        stripGrad.addColorStop(0, '#00f5ff');
-        stripGrad.addColorStop(0.5, '#9333ea');
-        stripGrad.addColorStop(1, '#ff00aa');
+        stripGrad.addColorStop(0, theme.primary);
+        stripGrad.addColorStop(1, theme.secondary);
         ctx.save();
-        ctx.shadowColor = '#ff00aa';
+        ctx.shadowColor = theme.secondary;
         ctx.shadowBlur = 10 * glowPulse;
         ctx.fillStyle = stripGrad;
         ctx.fillRect(pil.x + 12, pil.y + pil.h - 12, pil.w - 24, 4);
         ctx.restore();
 
-        ctx.strokeStyle = 'rgba(0, 245, 255, 0.16)';
+        ctx.strokeStyle = `rgba(${theme.rgbPrimary}, 0.18)`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(pil.x + 22, pil.y + pil.h - 26);
@@ -2375,9 +2949,9 @@
         ctx.stroke();
 
         const roofGrad = ctx.createLinearGradient(pil.x, topY, pil.x + pil.w, topY + pil.h);
-        roofGrad.addColorStop(0, '#23205e');
-        roofGrad.addColorStop(0.5, '#171544');
-        roofGrad.addColorStop(1, '#26134a');
+        roofGrad.addColorStop(0, theme.pillarTopA);
+        roofGrad.addColorStop(0.55, theme.pillarTopB);
+        roofGrad.addColorStop(1, theme.bgMid);
         ctx.fillStyle = roofGrad;
         ctx.fillRect(pil.x, topY, pil.w, pil.h);
 
@@ -2385,43 +2959,42 @@
         ctx.fillRect(pil.x + 11, topY + 10, pil.w - 22, pil.h - 20);
 
         const coreRim = ctx.createLinearGradient(pil.x + 11, topY + 10, pil.x + pil.w - 11, topY + pil.h - 10);
-        coreRim.addColorStop(0, 'rgba(0, 245, 255, 0.45)');
-        coreRim.addColorStop(1, 'rgba(255, 0, 170, 0.45)');
+        coreRim.addColorStop(0, `rgba(${theme.rgbPrimary}, 0.48)`);
+        coreRim.addColorStop(1, `rgba(${theme.rgbSecondary}, 0.48)`);
         ctx.strokeStyle = coreRim;
         ctx.lineWidth = 1.2;
         ctx.strokeRect(pil.x + 11, topY + 10, pil.w - 22, pil.h - 20);
 
-        ctx.fillStyle = '#00f5ff';
-        ctx.globalAlpha = 0.65 * glowPulse;
+        ctx.fillStyle = theme.primary;
+        ctx.globalAlpha = 0.68 * glowPulse;
         ctx.fillRect(pil.x + pil.w * 0.5 - 6, topY + pil.h * 0.5 - 1.5, 12, 3);
         ctx.globalAlpha = 1;
 
         const rimGrad = ctx.createLinearGradient(pil.x, topY, pil.x + pil.w, topY + pil.h);
-        rimGrad.addColorStop(0, '#00f5ff');
-        rimGrad.addColorStop(0.48, '#60a5fa');
-        rimGrad.addColorStop(1, '#ff00aa');
+        rimGrad.addColorStop(0, theme.primary);
+        rimGrad.addColorStop(1, theme.secondary);
 
         ctx.save();
         ctx.strokeStyle = rimGrad;
         ctx.lineWidth = 2.2;
-        ctx.shadowColor = '#00f5ff';
+        ctx.shadowColor = theme.primary;
         ctx.shadowBlur = 12 * glowPulse;
         ctx.strokeRect(pil.x + 1, topY + 1, pil.w - 2, pil.h - 2);
         ctx.restore();
 
-        ctx.fillStyle = '#b8fdff';
+        ctx.fillStyle = '#ffffff';
         ctx.fillRect(pil.x, topY, 5, 2.5);
         ctx.fillRect(pil.x, topY, 2.5, 5);
         ctx.fillRect(pil.x + pil.w - 5, topY, 5, 2.5);
         ctx.fillRect(pil.x + pil.w - 2.5, topY, 2.5, 5);
 
-        ctx.fillStyle = '#ff99dd';
+        ctx.fillStyle = theme.secondary;
         ctx.fillRect(pil.x, topY + pil.h - 2.5, 5, 2.5);
         ctx.fillRect(pil.x + pil.w - 5, topY + pil.h - 2.5, 5, 2.5);
       }
     }
 
-    _drawBoss(ctx, b) {
+    _drawBoss(ctx, b, theme) {
       const hover = Math.sin(this.elapsed * 3.2) * 5;
 
       ctx.fillStyle = 'rgba(4, 2, 16, 0.72)';
@@ -2434,7 +3007,7 @@
 
       ctx.save();
       ctx.rotate(this.elapsed * 0.9);
-      ctx.strokeStyle = b.shieldActive ? '#00f5ff' : '#ffcf33';
+      ctx.strokeStyle = b.shieldActive ? theme.primary : '#ffcf33';
       ctx.lineWidth = 2.5;
       ctx.setLineDash([16, 10]);
       ctx.beginPath();
@@ -2454,27 +3027,27 @@
       }
       ctx.closePath();
       const bodyGrad = ctx.createRadialGradient(0, -10, 6, 0, 0, b.radius);
-      bodyGrad.addColorStop(0, b.flash > 0 ? '#ffffff' : '#3b0b52');
-      bodyGrad.addColorStop(0.6, b.flash > 0 ? '#ffe88a' : '#1b0933');
+      bodyGrad.addColorStop(0, b.flash > 0 ? '#ffffff' : theme.pillarTopA);
+      bodyGrad.addColorStop(0.6, b.flash > 0 ? '#ffe88a' : theme.bgMid);
       bodyGrad.addColorStop(1, '#09061a');
       ctx.fillStyle = bodyGrad;
       ctx.fill();
-      ctx.strokeStyle = b.shieldActive ? '#ff00aa' : '#ffcf33';
+      ctx.strokeStyle = b.shieldActive ? theme.secondary : '#ffcf33';
       ctx.lineWidth = 3;
-      ctx.shadowColor = b.shieldActive ? '#ff00aa' : '#ffcf33';
+      ctx.shadowColor = b.shieldActive ? theme.secondary : '#ffcf33';
       ctx.shadowBlur = 16;
       ctx.stroke();
 
       ctx.fillStyle = '#121536';
-      ctx.strokeStyle = '#00f5ff';
+      ctx.strokeStyle = theme.primary;
       ctx.lineWidth = 1.6;
       ctx.fillRect(-26, b.radius - 10, 12, 22);
       ctx.strokeRect(-26, b.radius - 10, 12, 22);
       ctx.fillRect(14, b.radius - 10, 12, 22);
       ctx.strokeRect(14, b.radius - 10, 12, 22);
 
-      ctx.fillStyle = b.shieldActive ? '#ff00aa' : '#ffcf33';
-      ctx.shadowColor = b.shieldActive ? '#ff00aa' : '#ffcf33';
+      ctx.fillStyle = b.shieldActive ? theme.secondary : '#ffcf33';
+      ctx.shadowColor = b.shieldActive ? theme.secondary : '#ffcf33';
       ctx.shadowBlur = 18;
       ctx.beginPath();
       ctx.arc(0, 4, 15, 0, Math.PI * 2);
@@ -2498,11 +3071,11 @@
           else ctx.lineTo(sx, sy);
         }
         ctx.closePath();
-        ctx.fillStyle = b.shieldFlash > 0 ? 'rgba(0, 245, 255, 0.34)' : 'rgba(0, 245, 255, 0.13)';
+        ctx.fillStyle = b.shieldFlash > 0 ? `rgba(${theme.rgbPrimary}, 0.35)` : `rgba(${theme.rgbPrimary}, 0.14)`;
         ctx.fill();
-        ctx.strokeStyle = b.shieldFlash > 0 ? '#ffffff' : '#00f5ff';
+        ctx.strokeStyle = b.shieldFlash > 0 ? '#ffffff' : theme.primary;
         ctx.lineWidth = b.shieldFlash > 0 ? 3.5 : 2.4;
-        ctx.shadowColor = '#00f5ff';
+        ctx.shadowColor = theme.primary;
         ctx.shadowBlur = 18;
         ctx.stroke();
         ctx.restore();
@@ -2512,13 +3085,12 @@
     }
 
     /**
-     * 4. Compact Glowing Neon Boss Health Bar positioned safely clear of GUN CHARGE panel!
+     * Compact Glowing Neon Boss Health Bar positioned safely clear of GUN CHARGE panel
      */
-    _drawBossHealthBarCanvas(ctx, b) {
+    _drawBossHealthBarCanvas(ctx, b, theme) {
       if (!b) return;
       const w = this.viewW;
 
-      // Measure top-left HEALTH/GUN CHARGE box & center score pill so we NEVER overlap them
       let safeLeft = 24;
       if (this.hpBarContainer) {
         const hr = this.hpBarContainer.getBoundingClientRect();
@@ -2530,7 +3102,6 @@
       const barW = Math.min(315, Math.max(195, availW - 24));
       const barH = 12;
 
-      // Center nicely under Score/Wave pill, nudged right if needed to stay completely clear of GUN CHARGE
       let targetCenterX = w * 0.5;
       if (this.centerHud) {
         const cr = this.centerHud.getBoundingClientRect();
@@ -2552,7 +3123,6 @@
 
       ctx.save();
 
-      // Compact Chamfered Neon Frame
       ctx.beginPath();
       ctx.moveTo(x - 8 + cut, y - 15);
       ctx.lineTo(x + barW + 8 - cut, y - 15);
@@ -2566,54 +3136,50 @@
 
       ctx.fillStyle = 'rgba(14, 10, 38, 0.86)';
       ctx.fill();
-      ctx.strokeStyle = b.shieldActive ? 'rgba(0, 245, 255, 0.88)' : 'rgba(255, 207, 51, 0.94)';
+      ctx.strokeStyle = b.shieldActive ? theme.primary : '#ffcf33';
       ctx.lineWidth = 1.5;
-      ctx.shadowColor = b.shieldActive ? '#00f5ff' : '#ffcf33';
+      ctx.shadowColor = b.shieldActive ? theme.primary : '#ffcf33';
       ctx.shadowBlur = 10;
       ctx.stroke();
       ctx.shadowBlur = 0;
 
-      // Full Boss Name (Left) & Shield/Scramble Status (Right) - Completely Visible!
       ctx.font = 'italic 900 9.5px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(`OVERLORD MK.${b.tier}`, x, y - 4);
+      ctx.fillText(`OVERLORD LVL ${b.tier}`, x, y - 4);
 
       ctx.textAlign = 'right';
       if (this.hudScrambleTimer > 0) {
         ctx.fillStyle = '#ff6bd0';
         ctx.fillText(`SCRAMBLE ${this.hudScrambleTimer.toFixed(1)}s`, x + barW, y - 4);
       } else if (b.shieldActive) {
-        ctx.fillStyle = '#00f5ff';
+        ctx.fillStyle = theme.primary;
         ctx.fillText('SHIELD ON - FLICK BUGS', x + barW, y - 4);
       } else {
         ctx.fillStyle = '#ffcf33';
         ctx.fillText(`BROKEN 2.5X (${b.shieldBreakTimer.toFixed(1)}s)`, x + barW, y - 4);
       }
 
-      // HP Track Background
       ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
       ctx.fillRect(x, y, barW, barH);
 
-      // Glowing Neon Boss HP Fill
       const hpGrad = ctx.createLinearGradient(x, y, x + barW, y);
       if (b.shieldActive) {
-        hpGrad.addColorStop(0, '#ff0077');
-        hpGrad.addColorStop(0.55, '#c366ff');
-        hpGrad.addColorStop(1, '#00f5ff');
+        hpGrad.addColorStop(0, theme.secondary);
+        hpGrad.addColorStop(1, theme.primary);
       } else {
         hpGrad.addColorStop(0, '#ff0055');
         hpGrad.addColorStop(0.55, '#ff7a00');
         hpGrad.addColorStop(1, '#ffcf33');
       }
       ctx.fillStyle = hpGrad;
-      ctx.shadowColor = b.shieldActive ? '#ff00aa' : '#ffcf33';
+      ctx.shadowColor = b.shieldActive ? theme.secondary : '#ffcf33';
       ctx.shadowBlur = 8;
       ctx.fillRect(x, y, Math.max(0, barW * hpRatio), barH);
       ctx.shadowBlur = 0;
 
       if (b.shieldActive) {
-        ctx.fillStyle = '#9ffbff';
+        ctx.fillStyle = '#ffffff';
         ctx.fillRect(x, y, barW, 2);
       }
 

@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>HUD HIJACK - Neon Cyber Survival</title>
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div id="gameContainer">
@@ -61,13 +61,11 @@
 
           <div class="hp-track-shell">
             <div class="hp-track">
-              <!-- Hollow 12-cell background grid -->
               <div class="hp-slots-bg" aria-hidden="true">
                 <span></span><span></span><span></span><span></span>
                 <span></span><span></span><span></span><span></span>
                 <span></span><span></span><span></span><span></span>
               </div>
-              <!-- Dynamic width fill masked into 12 glowing neon cells -->
               <div id="hpFill"></div>
               <div id="hpDrainGlow"></div>
             </div>
@@ -83,7 +81,7 @@
           </div>
         </div>
 
-        <!-- 3. Chamfered Top Telemetry Bar + 7. Neon Alert Strip -->
+        <!-- 3. Chamfered Top Telemetry Bar (SCORE, WAVE + LVL, LEFT, COMBO) + Alert Strip -->
         <div id="centerHud">
           <div class="glass-panel score-pill hud-chamfer-center">
             <div class="stat-block">
@@ -91,9 +89,12 @@
               <span id="scoreValue">0</span>
             </div>
             <div class="stat-divider"></div>
-            <div class="stat-block">
+            <div class="stat-block stat-wave-group">
               <span class="hud-label">WAVE</span>
-              <span id="waveValue">1</span>
+              <div class="wave-lvl-row">
+                <span id="waveValue">1</span>
+                <span id="hudLevelValue" class="hud-lvl-pill">LVL 1</span>
+              </div>
             </div>
             <div class="stat-divider"></div>
             <div class="stat-block">
@@ -107,7 +108,7 @@
             </div>
           </div>
 
-          <!-- 7. Sleek Neon Tactical Alert Strip -->
+          <!-- Sleek Neon Tactical Alert Strip -->
           <div id="alertBanner" class="hidden">
             <span class="alert-chevron" aria-hidden="true">&gt;&gt;</span>
             <span class="alert-dot"></span>
@@ -173,19 +174,13 @@
         <div id="fireBtnAnchor">
           <div id="fireTether" class="hidden"></div>
           <div id="fireBtn" class="glass-circle action-btn fire-btn hex-fire-btn">
-            <!-- Rotating Outer Energy / Overcharge Ring -->
             <div class="fire-energy-ring" aria-hidden="true"></div>
             <div class="fire-energy-ring-rev" aria-hidden="true"></div>
-
-            <!-- Hexagonal Frosted Glass Fill -->
             <div class="fire-hex-core" aria-hidden="true"></div>
-
-            <!-- Glowing Neon Hexagonal SVG Frame -->
             <svg class="hex-frame-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
               <polygon class="hex-border-outer" points="50,3 92,26.5 92,73.5 50,97 8,73.5 8,26.5" stroke-width="3"></polygon>
               <polygon class="hex-border-inner" points="50,11 84,30 84,70 50,89 16,70 16,30" stroke-width="1.2" stroke-dasharray="7 4"></polygon>
             </svg>
-
             <div class="btn-pulse-ring"></div>
             <div id="gunJamOverlay" class="hidden">
               <span>JAMMED</span>
@@ -245,7 +240,7 @@
               <span class="online-dot"></span>
               <span>SYSTEM ONLINE</span>
             </div>
-            <span class="build-chip">ARENA v4.0</span>
+            <span class="build-chip">ARENA v6.0</span>
           </div>
 
           <div class="lobby-top-right">
@@ -290,6 +285,14 @@
                 <span class="logo-hud">HUD</span>
                 <span class="logo-hijack">HIJACK</span>
               </h1>
+
+              <!-- Current Unlocked Level Badge cleanly placed below Logo -->
+              <div id="lobbyLevelBadge" class="current-level-badge hero-level-badge">
+                <span class="lvl-badge-dot" aria-hidden="true"></span>
+                <span class="lvl-badge-prefix">CURRENT:</span>
+                <strong id="lobbyCurrentLevel">LEVEL 1</strong>
+              </div>
+
               <p class="hero-tagline">
                 Enemies leap onto your phone glass and hijack your controls. Swipe them back to detonate.
               </p>
@@ -357,33 +360,376 @@
               </div>
             </div>
 
-            <div class="play-cta-wrap">
-              <div class="peeking-bug" aria-hidden="true">
-                <svg viewBox="0 0 56 44" fill="none">
-                  <g stroke="#00f5ff" stroke-width="2.6" stroke-linecap="round">
-                    <path d="M14 22L5 15M12 29L3 28M42 22L51 15M44 29L53 28"></path>
-                    <path d="M22 10L17 3M34 10L39 3" stroke="#ff00aa"></path>
-                  </g>
-                  <ellipse cx="28" cy="24" rx="15" ry="12" fill="#210944" stroke="#ff00aa" stroke-width="2.4"></ellipse>
-                  <circle cx="22.5" cy="22" r="3.4" fill="#00f5ff"></circle>
-                  <circle cx="33.5" cy="22" r="3.4" fill="#00f5ff"></circle>
-                  <circle cx="23.3" cy="21.4" r="1.2" fill="#ffffff"></circle>
-                  <circle cx="34.3" cy="21.4" r="1.2" fill="#ffffff"></circle>
-                  <path d="M23 30Q28 33 33 30" stroke="#00f5ff" stroke-width="2" stroke-linecap="round"></path>
-                </svg>
-              </div>
-
-              <button id="playBtn" class="esports-play-btn ui-btn" type="button">
-                <span class="play-btn-inner">
-                  <svg class="play-tri-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <polygon points="6,4 20,12 6,20"></polygon>
+            <!-- Pro Esports Dual-CTA Row: 38% LEVELS + 62% PLAY NOW (Equal Height, 12px Gap) -->
+            <div class="lobby-cta-row">
+              <button id="selectLevelBtn" class="select-level-btn ui-btn" type="button" aria-label="Select Level" onclick="if(!window.__levelLogicBound){document.getElementById('levelMapScreen').classList.remove('hidden');}">
+                <span class="select-level-inner">
+                  <svg class="roadmap-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 19h5v-4h5v-4h5V7h3"></path>
+                    <circle cx="5.5" cy="19" r="1.6" fill="currentColor" stroke="none"></circle>
+                    <circle cx="13" cy="11" r="1.6" fill="currentColor" stroke="none"></circle>
+                    <circle cx="20" cy="7" r="1.6" fill="currentColor" stroke="none"></circle>
                   </svg>
-                  <span>PLAY NOW</span>
+                  <span>LEVELS</span>
                 </span>
               </button>
+
+              <div class="play-cta-wrap">
+                <div class="peeking-bug" aria-hidden="true">
+                  <svg viewBox="0 0 56 44" fill="none">
+                    <g stroke="#00f5ff" stroke-width="2.6" stroke-linecap="round">
+                      <path d="M14 22L5 15M12 29L3 28M42 22L51 15M44 29L53 28"></path>
+                      <path d="M22 10L17 3M34 10L39 3" stroke="#ff00aa"></path>
+                    </g>
+                    <ellipse cx="28" cy="24" rx="15" ry="12" fill="#210944" stroke="#ff00aa" stroke-width="2.4"></ellipse>
+                    <circle cx="22.5" cy="22" r="3.4" fill="#00f5ff"></circle>
+                    <circle cx="33.5" cy="22" r="3.4" fill="#00f5ff"></circle>
+                    <circle cx="23.3" cy="21.4" r="1.2" fill="#ffffff"></circle>
+                    <circle cx="34.3" cy="21.4" r="1.2" fill="#ffffff"></circle>
+                    <path d="M23 30Q28 33 33 30" stroke="#00f5ff" stroke-width="2" stroke-linecap="round"></path>
+                  </svg>
+                </div>
+
+                <button id="playBtn" class="esports-play-btn ui-btn" type="button">
+                  <span class="play-btn-inner">
+                    <svg class="play-tri-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <polygon points="6,4 20,12 6,20"></polygon>
+                    </svg>
+                    <span>PLAY NOW</span>
+                  </span>
+                </button>
+              </div>
             </div>
           </section>
         </main>
+      </div>
+    </div>
+
+    <!-- ==========================================================
+         2. FULL-SCREEN STEPPED LEVEL ROADMAP MODAL (LEVEL 1 TO 10)
+         ========================================================== -->
+    <div id="levelMapScreen" class="overlay-screen level-map-screen hidden" role="dialog" aria-modal="true" aria-labelledby="roadmapModalTitle">
+      <div class="level-map-shell neon-glass-panel">
+        <header class="roadmap-header">
+          <div class="roadmap-title-block">
+            <div class="roadmap-kicker">CAMPAIGN SECTORS // 5 WAVES + OVERLORD BOSS PER LEVEL</div>
+            <h2 id="roadmapModalTitle" class="roadmap-title">LEVEL ROADMAP</h2>
+          </div>
+
+          <div class="roadmap-header-right">
+            <div class="roadmap-stat-pill pill-stars">
+              <svg viewBox="0 0 24 24" fill="#ffcf33" aria-hidden="true">
+                <polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon>
+              </svg>
+              <strong id="roadmapTotalStars">0 / 30</strong>
+            </div>
+            <div class="roadmap-stat-pill">
+              <span>UNLOCKED</span>
+              <strong id="roadmapUnlockedCount">1 / 10</strong>
+            </div>
+            <button id="closeLevelMapBtn" class="roadmap-close-btn ui-btn" type="button" aria-label="Close Level Roadmap" onclick="if(!window.__levelLogicBound){document.getElementById('levelMapScreen').classList.add('hidden');}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18"></path>
+              </svg>
+              <span>CLOSE</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Horizontally Scrollable Ascending Staircase Path (Bottom-Left LVL 1 -> Top-Right LVL 10) -->
+        <div id="levelRoadmapScroll" class="roadmap-scroll-viewport">
+          <div id="levelRoadmapTrack" class="roadmap-staircase-track">
+            <svg id="roadmapPathSvg" class="roadmap-path-svg" viewBox="0 0 1480 260" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="roadmapNeonGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#22ff99"></stop>
+                  <stop offset="48%" stop-color="#00f5ff"></stop>
+                  <stop offset="100%" stop-color="#ff00aa"></stop>
+                </linearGradient>
+                <filter id="roadmapGlowFilter" x="-10%" y="-20%" width="120%" height="140%">
+                  <feGaussianBlur stdDeviation="3.2" result="blur"></feGaussianBlur>
+                  <feMerge>
+                    <feMergeNode in="blur"></feMergeNode>
+                    <feMergeNode in="SourceGraphic"></feMergeNode>
+                  </feMerge>
+                </filter>
+              </defs>
+              <path class="roadmap-line-base" d="M 81.4 202.8 L 146.5 202.8 L 154.5 194.8 L 154.5 194.3 L 162.5 186.3 L 227.6 186.3 L 292.7 186.3 L 300.7 178.3 L 300.7 177.8 L 308.7 169.8 L 373.8 169.8 L 439.0 169.8 L 447.0 161.8 L 447.0 161.3 L 455.0 153.3 L 520.1 153.3 L 585.2 153.3 L 593.2 145.3 L 593.2 144.8 L 601.2 136.8 L 666.3 136.8 L 731.4 136.8 L 739.4 128.8 L 739.4 128.2 L 747.4 120.2 L 812.5 120.2 L 877.6 120.2 L 885.6 112.2 L 885.6 111.7 L 893.6 103.7 L 958.7 103.7 L 1023.8 103.7 L 1031.8 95.7 L 1031.8 95.2 L 1039.8 87.2 L 1105.0 87.2 L 1170.1 87.2 L 1178.1 79.2 L 1178.1 78.7 L 1186.1 70.7 L 1251.2 70.7 L 1316.3 70.7 L 1324.3 62.7 L 1324.3 62.2 L 1332.3 54.2 L 1397.4 54.2"></path>
+              <path id="roadmapProgressLine" class="roadmap-line-glow" d="M 81.4 202.8 L 146.5 202.8 L 154.5 194.8 L 154.5 194.3 L 162.5 186.3 L 227.6 186.3 L 292.7 186.3 L 300.7 178.3 L 300.7 177.8 L 308.7 169.8 L 373.8 169.8 L 439.0 169.8 L 447.0 161.8 L 447.0 161.3 L 455.0 153.3 L 520.1 153.3 L 585.2 153.3 L 593.2 145.3 L 593.2 144.8 L 601.2 136.8 L 666.3 136.8 L 731.4 136.8 L 739.4 128.8 L 739.4 128.2 L 747.4 120.2 L 812.5 120.2 L 877.6 120.2 L 885.6 112.2 L 885.6 111.7 L 893.6 103.7 L 958.7 103.7 L 1023.8 103.7 L 1031.8 95.7 L 1031.8 95.2 L 1039.8 87.2 L 1105.0 87.2 L 1170.1 87.2 L 1178.1 79.2 L 1178.1 78.7 L 1186.1 70.7 L 1251.2 70.7 L 1316.3 70.7 L 1324.3 62.7 L 1324.3 62.2 L 1332.3 54.2 L 1397.4 54.2" filter="url(#roadmapGlowFilter)"></path>
+            </svg>
+
+            <!-- 10 Ascending Staircase Level Nodes -->
+            <button class="level-node state-current ui-btn" type="button" data-level="1" style="left: 5.50%; top: 78.00%;" aria-label="Level 1 OUTPOST">
+              <span class="node-pulse-aura" aria-hidden="true"></span>
+              <span class="node-pedestal">
+                <span class="node-num">LVL 01</span>
+                <span class="node-state-icon">
+                  <svg class="node-check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5,13 10,18 19,7"></polyline></svg>
+                  <svg class="node-play-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"></polygon></svg>
+                  <svg class="node-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+                </span>
+              </span>
+              <span class="node-meta">
+                <span class="node-sector">OUTPOST</span>
+                <span class="node-stars" aria-hidden="true">
+                  <svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg>
+                </span>
+                <span class="node-play-pill">PLAY</span>
+                <span class="node-locked-pill">LOCKED</span>
+              </span>
+            </button>
+            <button class="level-node state-locked ui-btn" type="button" data-level="2" style="left: 15.38%; top: 71.65%;" aria-label="Level 2 GRIDLINE">
+              <span class="node-pulse-aura" aria-hidden="true"></span>
+              <span class="node-pedestal">
+                <span class="node-num">LVL 02</span>
+                <span class="node-state-icon">
+                  <svg class="node-check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5,13 10,18 19,7"></polyline></svg>
+                  <svg class="node-play-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"></polygon></svg>
+                  <svg class="node-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+                </span>
+              </span>
+              <span class="node-meta">
+                <span class="node-sector">GRIDLINE</span>
+                <span class="node-stars" aria-hidden="true">
+                  <svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg>
+                </span>
+                <span class="node-play-pill">PLAY</span>
+                <span class="node-locked-pill">LOCKED</span>
+              </span>
+            </button>
+            <button class="level-node state-locked ui-btn" type="button" data-level="3" style="left: 25.26%; top: 65.30%;" aria-label="Level 3 RELAY">
+              <span class="node-pulse-aura" aria-hidden="true"></span>
+              <span class="node-pedestal">
+                <span class="node-num">LVL 03</span>
+                <span class="node-state-icon">
+                  <svg class="node-check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5,13 10,18 19,7"></polyline></svg>
+                  <svg class="node-play-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"></polygon></svg>
+                  <svg class="node-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+                </span>
+              </span>
+              <span class="node-meta">
+                <span class="node-sector">RELAY</span>
+                <span class="node-stars" aria-hidden="true">
+                  <svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg>
+                </span>
+                <span class="node-play-pill">PLAY</span>
+                <span class="node-locked-pill">LOCKED</span>
+              </span>
+            </button>
+            <button class="level-node state-locked ui-btn" type="button" data-level="4" style="left: 35.14%; top: 58.95%;" aria-label="Level 4 NEXUS">
+              <span class="node-pulse-aura" aria-hidden="true"></span>
+              <span class="node-pedestal">
+                <span class="node-num">LVL 04</span>
+                <span class="node-state-icon">
+                  <svg class="node-check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5,13 10,18 19,7"></polyline></svg>
+                  <svg class="node-play-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"></polygon></svg>
+                  <svg class="node-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+                </span>
+              </span>
+              <span class="node-meta">
+                <span class="node-sector">NEXUS</span>
+                <span class="node-stars" aria-hidden="true">
+                  <svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg>
+                </span>
+                <span class="node-play-pill">PLAY</span>
+                <span class="node-locked-pill">LOCKED</span>
+              </span>
+            </button>
+            <button class="level-node state-locked ui-btn" type="button" data-level="5" style="left: 45.02%; top: 52.60%;" aria-label="Level 5 CITADEL">
+              <span class="node-pulse-aura" aria-hidden="true"></span>
+              <span class="node-pedestal">
+                <span class="node-num">LVL 05</span>
+                <span class="node-state-icon">
+                  <svg class="node-check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5,13 10,18 19,7"></polyline></svg>
+                  <svg class="node-play-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"></polygon></svg>
+                  <svg class="node-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+                </span>
+              </span>
+              <span class="node-meta">
+                <span class="node-sector">CITADEL</span>
+                <span class="node-stars" aria-hidden="true">
+                  <svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg>
+                </span>
+                <span class="node-play-pill">PLAY</span>
+                <span class="node-locked-pill">LOCKED</span>
+              </span>
+            </button>
+            <button class="level-node state-locked ui-btn" type="button" data-level="6" style="left: 54.90%; top: 46.25%;" aria-label="Level 6 VORTEX">
+              <span class="node-pulse-aura" aria-hidden="true"></span>
+              <span class="node-pedestal">
+                <span class="node-num">LVL 06</span>
+                <span class="node-state-icon">
+                  <svg class="node-check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5,13 10,18 19,7"></polyline></svg>
+                  <svg class="node-play-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"></polygon></svg>
+                  <svg class="node-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+                </span>
+              </span>
+              <span class="node-meta">
+                <span class="node-sector">VORTEX</span>
+                <span class="node-stars" aria-hidden="true">
+                  <svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg>
+                </span>
+                <span class="node-play-pill">PLAY</span>
+                <span class="node-locked-pill">LOCKED</span>
+              </span>
+            </button>
+            <button class="level-node state-locked ui-btn" type="button" data-level="7" style="left: 64.78%; top: 39.90%;" aria-label="Level 7 PHANTOM">
+              <span class="node-pulse-aura" aria-hidden="true"></span>
+              <span class="node-pedestal">
+                <span class="node-num">LVL 07</span>
+                <span class="node-state-icon">
+                  <svg class="node-check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5,13 10,18 19,7"></polyline></svg>
+                  <svg class="node-play-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"></polygon></svg>
+                  <svg class="node-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+                </span>
+              </span>
+              <span class="node-meta">
+                <span class="node-sector">PHANTOM</span>
+                <span class="node-stars" aria-hidden="true">
+                  <svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg>
+                </span>
+                <span class="node-play-pill">PLAY</span>
+                <span class="node-locked-pill">LOCKED</span>
+              </span>
+            </button>
+            <button class="level-node state-locked ui-btn" type="button" data-level="8" style="left: 74.66%; top: 33.55%;" aria-label="Level 8 APEX">
+              <span class="node-pulse-aura" aria-hidden="true"></span>
+              <span class="node-pedestal">
+                <span class="node-num">LVL 08</span>
+                <span class="node-state-icon">
+                  <svg class="node-check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5,13 10,18 19,7"></polyline></svg>
+                  <svg class="node-play-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"></polygon></svg>
+                  <svg class="node-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+                </span>
+              </span>
+              <span class="node-meta">
+                <span class="node-sector">APEX</span>
+                <span class="node-stars" aria-hidden="true">
+                  <svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg>
+                </span>
+                <span class="node-play-pill">PLAY</span>
+                <span class="node-locked-pill">LOCKED</span>
+              </span>
+            </button>
+            <button class="level-node state-locked ui-btn" type="button" data-level="9" style="left: 84.54%; top: 27.20%;" aria-label="Level 9 ECLIPSE">
+              <span class="node-pulse-aura" aria-hidden="true"></span>
+              <span class="node-pedestal">
+                <span class="node-num">LVL 09</span>
+                <span class="node-state-icon">
+                  <svg class="node-check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5,13 10,18 19,7"></polyline></svg>
+                  <svg class="node-play-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"></polygon></svg>
+                  <svg class="node-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+                </span>
+              </span>
+              <span class="node-meta">
+                <span class="node-sector">ECLIPSE</span>
+                <span class="node-stars" aria-hidden="true">
+                  <svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg>
+                </span>
+                <span class="node-play-pill">PLAY</span>
+                <span class="node-locked-pill">LOCKED</span>
+              </span>
+            </button>
+            <button class="level-node state-locked ui-btn" type="button" data-level="10" style="left: 94.42%; top: 20.85%;" aria-label="Level 10 OVERLORD">
+              <span class="node-pulse-aura" aria-hidden="true"></span>
+              <span class="node-pedestal">
+                <span class="node-num">LVL 10</span>
+                <span class="node-state-icon">
+                  <svg class="node-check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5,13 10,18 19,7"></polyline></svg>
+                  <svg class="node-play-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"></polygon></svg>
+                  <svg class="node-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+                </span>
+              </span>
+              <span class="node-meta">
+                <span class="node-sector">OVERLORD</span>
+                <span class="node-stars" aria-hidden="true">
+                  <svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg><svg class="node-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4"></polygon></svg>
+                </span>
+                <span class="node-play-pill">PLAY</span>
+                <span class="node-locked-pill">LOCKED</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <footer class="roadmap-footer">
+          <div class="roadmap-legend">
+            <span class="legend-item">
+              <span class="legend-dot dot-completed"></span>COMPLETED
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot dot-current"></span>CURRENT / PLAY
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot dot-locked"></span>LOCKED
+            </span>
+          </div>
+          <div class="roadmap-scroll-hint">
+            <span>SWIPE HORIZONTALLY TO CLIMB LVL 1 - LVL 10</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6"></path>
+            </svg>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ==========================================================
+         3. GLOWING LEVEL CLEAR OVERLAY (POST-WAVE 5 BOSS VICTORY)
+         ========================================================== -->
+    <div id="levelClearScreen" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="levelClearTitle">
+      <div class="modal-card neon-glass-panel level-clear-card">
+        <div class="cyber-badge clear-badge">SECTOR SECURED // BOSS ELIMINATED</div>
+        <h2 id="levelClearTitle" class="modal-title level-clear-title">LEVEL CLEAR!</h2>
+        <p id="levelClearSub" class="level-clear-sub">LEVEL 1 COMPLETED - LEVEL 2 UNLOCKED</p>
+
+        <!-- 1 to 3 Glowing Neon Star Rating -->
+        <div id="levelClearStars" class="clear-stars-row" aria-label="Level Star Rating">
+          <svg class="clear-star star-earned" data-star="1" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="12,2.2 15.1,8.4 22,9.4 17,14.2 18.2,21.1 12,17.8 5.8,21.1 7,14.2 2,9.4 8.9,8.4"></polygon>
+          </svg>
+          <svg class="clear-star star-earned" data-star="2" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="12,2.2 15.1,8.4 22,9.4 17,14.2 18.2,21.1 12,17.8 5.8,21.1 7,14.2 2,9.4 8.9,8.4"></polygon>
+          </svg>
+          <svg class="clear-star star-earned" data-star="3" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="12,2.2 15.1,8.4 22,9.4 17,14.2 18.2,21.1 12,17.8 5.8,21.1 7,14.2 2,9.4 8.9,8.4"></polygon>
+          </svg>
+        </div>
+
+        <div class="summary-grid clear-summary-grid">
+          <div class="summary-box clear-stat-box">
+            <span class="hud-label">LEVEL SCORE</span>
+            <strong id="clearScore">0</strong>
+          </div>
+          <div class="summary-box clear-stat-box">
+            <span class="hud-label">SECTOR</span>
+            <strong id="clearLevel">LVL 1</strong>
+          </div>
+          <div class="summary-box clear-stat-box">
+            <span class="hud-label">SMASHED</span>
+            <strong id="clearSmashed">0</strong>
+          </div>
+          <div class="summary-box clear-stat-box">
+            <span class="hud-label">BOSS BONUS</span>
+            <strong id="clearBonus">+1200</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="nextLevelBtn" class="esports-play-btn modal-primary-btn ui-btn" type="button">
+            <span class="play-btn-inner">
+              <span>NEXT LEVEL</span>
+              <svg class="play-tri-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="5,4 16,12 5,20"></polygon>
+                <rect x="17" y="4" width="3" height="16" rx="1"></rect>
+              </svg>
+            </span>
+          </button>
+          <button id="levelClearMapBtn" class="neon-secondary-btn ui-btn" type="button" onclick="if(!window.__levelLogicBound){document.getElementById('levelClearScreen').classList.add('hidden');document.getElementById('levelMapScreen').classList.remove('hidden');}">
+            LEVEL MAP
+          </button>
+          <button id="levelClearLobbyBtn" class="neon-secondary-btn ui-btn" type="button">LOBBY</button>
+        </div>
       </div>
     </div>
 
@@ -472,9 +818,9 @@
     </div>
   </div>
 
-  <!-- Scripts loaded in dependency order with cache-busting v=4 -->
-  <script src="sound.js?v=5"></script>
-  <script src="hijack.js?v=5"></script>
-  <script src="arena.js?v=5"></script>
+  <!-- Scripts loaded in dependency order with cache-busting v=5 -->
+  <script src="sound.js?v=6"></script>
+  <script src="hijack.js?v=6"></script>
+  <script src="arena.js?v=6"></script>
 </body>
 </html>
