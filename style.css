@@ -3465,3 +3465,100 @@ body {
     padding: 7px 8px;
   }
 }
+/* ==========================================================
+   ALERT STRIP SINGLE-LINE OVERLAP FIX (Final Polish)
+   ========================================================== */
+#centerHud {
+  max-width: min(460px, 58vw);
+}
+
+#alertBanner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 6px 20px;
+  line-height: 1.3;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+#alertText {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+  max-width: 100%;
+}
+
+.alert-chevron,
+.alert-dot {
+  flex-shrink: 0;
+}
+/* ==========================================================
+   LOBBY LEVELS BUTTON - CURRENT LEVEL BADGE (AAA Rooftop v8)
+   ========================================================== */
+.lobby-cta-row .select-level-btn {
+  padding: 6px 10px;
+}
+
+.lobby-cta-row .select-level-inner {
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.05;
+}
+
+.levels-btn-top {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.levels-btn-lvl-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(0, 245, 255, 0.22), rgba(255, 0, 170, 0.26));
+  border: 1px solid rgba(0, 245, 255, 0.65);
+  box-shadow: 0 0 10px rgba(0, 245, 255, 0.35), inset 0 0 6px rgba(255, 255, 255, 0.14);
+  font-size: 8.5px;
+  font-weight: 900;
+  font-style: normal;
+  letter-spacing: 0.9px;
+  color: #dcfeff;
+  text-shadow: 0 0 8px rgba(0, 245, 255, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media screen and (max-height: 440px) {
+  .lobby-cta-row .select-level-btn {
+    padding: 5px 8px;
+  }
+  .lobby-cta-row .select-level-inner {
+    gap: 2px;
+  }
+  .levels-btn-lvl-pill {
+    font-size: 7.8px;
+    padding: 1.5px 6px;
+    letter-spacing: 0.6px;
+  }
+}
+
+@media screen and (max-height: 365px) {
+  .lobby-cta-row .select-level-btn {
+    padding: 4px 6px;
+  }
+  .levels-btn-lvl-pill {
+    font-size: 7.2px;
+    padding: 1px 5px;
+  }
+}
